@@ -17,6 +17,35 @@ struct PointRecord {
     lat: f64,
 }
 
+/// Ray casting algorithm for point-in-polygon test
+/// Returns true if the point (x, y) is inside the polygon defined by vertices
+fn point_in_polygon_ray_cast(x: f64, y: f64, vertices: &[geo_types::Coord<f64>]) -> bool {
+    let n = vertices.len();
+    if n < 3 {
+        return false;
+    }
+
+    let mut inside = false;
+    let mut j = n - 1;
+
+    for i in 0..n {
+        let xi = vertices[i].x;
+        let yi = vertices[i].y;
+        let xj = vertices[j].x;
+        let yj = vertices[j].y;
+
+        let intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+
+        if intersect {
+            inside = !inside;
+        }
+
+        j = i;
+    }
+
+    inside
+}
+
 /// SurrealDB implementation wrapper
 pub struct SurrealDBSystem {
     db: Surreal<surrealdb::engine::local::Db>,
@@ -116,22 +145,22 @@ impl GeoSystem for SurrealDBSystem {
         let (count_result, duration) = measure_time(|| -> Result<usize> {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
-                    // Get polygon bounds for simple bounding box query
+                    // Get polygon bounds for bounding box pre-filter
                     let exterior = polygon.exterior();
-                    let points: Vec<_> = exterior.points().collect();
+                    let poly_coords: Vec<geo_types::Coord<f64>> = exterior.coords().cloned().collect();
 
-                    if points.is_empty() {
+                    if poly_coords.is_empty() {
                         return Ok(0);
                     }
 
-                    let min_x = points.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min);
-                    let max_x = points.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max);
-                    let min_y = points.iter().map(|p| p.y()).fold(f64::INFINITY, f64::min);
-                    let max_y = points.iter().map(|p| p.y()).fold(f64::NEG_INFINITY, f64::max);
+                    let min_x = poly_coords.iter().map(|p| p.x).fold(f64::INFINITY, f64::min);
+                    let max_x = poly_coords.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max);
+                    let min_y = poly_coords.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
+                    let max_y = poly_coords.iter().map(|p| p.y).fold(f64::NEG_INFINITY, f64::max);
 
-                    // Query using bounding box (simplified containment)
+                    // First, query candidates using bounding box (fast pre-filter)
                     let query = format!(
-                        "SELECT count() FROM {} WHERE lon >= {} AND lon <= {} AND lat >= {} AND lat <= {} GROUP ALL",
+                        "SELECT lon, lat FROM {} WHERE lon >= {} AND lon <= {} AND lat >= {} AND lat <= {}",
                         self.table, min_x, max_x, min_y, max_y
                     );
 
@@ -139,15 +168,21 @@ impl GeoSystem for SurrealDBSystem {
                         .db
                         .query(&query)
                         .await
-                        .context("Failed to execute point-in-polygon query")?;
+                        .context("Failed to execute bounding box query")?;
 
-                    #[derive(Deserialize)]
-                    struct CountResult {
-                        count: usize,
+                    let candidates: Vec<PointRecord> = response
+                        .take(0)
+                        .context("Failed to parse bounding box results")?;
+
+                    // Then, perform true point-in-polygon check using ray casting
+                    let mut count = 0;
+                    for candidate in candidates {
+                        if point_in_polygon_ray_cast(candidate.lon, candidate.lat, &poly_coords) {
+                            count += 1;
+                        }
                     }
 
-                    let result: Option<CountResult> = response.take(0).ok().flatten();
-                    Ok(result.map(|r| r.count).unwrap_or(0))
+                    Ok(count)
                 })
             })
         });
@@ -160,9 +195,11 @@ impl GeoSystem for SurrealDBSystem {
         let (results, duration) = measure_time(|| -> Result<Vec<Point<f64>>> {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
-                    // Calculate distance using Euclidean formula in the query
+                    // Calculate distance using SurrealDB's native geo::distance function (Haversine)
+                    // This measures geodesic distance on Earth's surface, accounting for curvature
+                    // geo::distance takes two tuples [lon, lat] and returns distance in meters
                     let query = format!(
-                        "SELECT lon, lat, math::sqrt(math::pow(lon - {}, 2) + math::pow(lat - {}, 2)) AS distance FROM {} ORDER BY distance LIMIT {}",
+                        "SELECT lon, lat, geo::distance([lon, lat], [{}, {}]) AS distance FROM {} ORDER BY distance LIMIT {}",
                         center.x(),
                         center.y(),
                         self.table,
@@ -203,12 +240,14 @@ impl GeoSystem for SurrealDBSystem {
                     let mut count = 0;
 
                     for (p1, p2) in point_pairs {
-                        // Calculate Euclidean distance using math functions
+                        // Calculate Haversine distance using SurrealDB's native geo::distance function
+                        // This measures geodesic distance on Earth's surface in meters
+                        // Same accurate distance metric as Spatio and SpatiaLite
                         let query = format!(
-                            "RETURN math::sqrt(math::pow({} - {}, 2) + math::pow({} - {}, 2))",
+                            "RETURN geo::distance([{}, {}], [{}, {}])",
                             p1.x(),
-                            p2.x(),
                             p1.y(),
+                            p2.x(),
                             p2.y()
                         );
 
@@ -273,18 +312,16 @@ impl GeoSystem for SurrealDBSystem {
 
     fn operation_details(&self, operation: OperationType) -> Option<String> {
         match operation {
-            OperationType::DataIngestion => {
-                Some("CREATE statements with geo::point() for each record".to_string())
-            }
-            OperationType::SpatialIndexing => Some("DEFINE INDEX on geo point column".to_string()),
+            OperationType::DataIngestion => Some("Individual record creation via SDK".to_string()),
+            OperationType::SpatialIndexing => Some("B-tree indexes on lon/lat columns".to_string()),
             OperationType::PointInPolygon => {
-                Some("geo::polygon::contains() with geo::polygon() constructor".to_string())
+                Some("Bounding box query with ray casting containment".to_string())
             }
             OperationType::NearestNeighbor => {
-                Some("ORDER BY geo::distance() with LIMIT".to_string())
+                Some("Haversine distance via geo::distance()".to_string())
             }
             OperationType::DistanceCalculation => {
-                Some("geo::distance() between geo::point() objects".to_string())
+                Some("Haversine distance via geo::distance()".to_string())
             }
         }
     }

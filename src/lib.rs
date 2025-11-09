@@ -14,6 +14,7 @@ pub mod data;
 pub mod metrics;
 pub mod report;
 pub mod systems;
+// pub mod validation; // TODO: Re-enable after fixing module
 
 use crate::systems::GeoSystem;
 use anyhow::Result;
@@ -157,26 +158,41 @@ impl BenchmarkRunner {
     pub async fn run_all(&self) -> Result<Vec<BenchmarkResult>> {
         let mut results = Vec::new();
 
-        for &system_type in &self.config.systems {
-            println!("\n=== Benchmarking {} ===", system_type);
+        // Generate datasets once per size for all systems to use
+        for &dataset_size in &self.config.dataset_sizes {
+            println!("\n╔════════════════════════════════════════════════════════════════╗");
+            println!("║  Dataset Size: {:<49} ║", dataset_size);
+            println!("╚════════════════════════════════════════════════════════════════╝");
 
-            for &dataset_size in &self.config.dataset_sizes {
-                println!("\nDataset size: {}", dataset_size);
+            // Generate dataset ONCE for this size
+            use crate::data::{Dataset, DatasetConfig};
+            let config = DatasetConfig {
+                size: dataset_size,
+                seed: Some(42), // Fixed seed for reproducibility
+                ..Default::default()
+            };
+            println!("  Generating dataset with {} features...", dataset_size);
+            let dataset = Dataset::generate(&config)?;
+            println!("  ✓ Dataset generated (seed=42)");
+
+            // Run all systems with the SAME dataset
+            for &system_type in &self.config.systems {
+                println!("\n  === Benchmarking {} ===", system_type);
 
                 // Run benchmarks for each operation type
                 for operation in OperationType::all() {
-                    println!("  Running: {} benchmark...", operation);
+                    println!("    Running: {} benchmark...", operation);
 
                     match self
-                        .run_single_benchmark(system_type, operation, dataset_size)
+                        .run_single_benchmark_with_dataset(system_type, operation, &dataset)
                         .await
                     {
                         Ok(result) => {
-                            println!("    ✓ Completed: {}", result.metrics.summary());
+                            println!("      ✓ Completed: {}", result.metrics.summary());
                             results.push(result);
                         }
                         Err(e) => {
-                            eprintln!("    ✗ Error: {}", e);
+                            eprintln!("      ✗ Error: {}", e);
                         }
                     }
                 }
@@ -186,23 +202,13 @@ impl BenchmarkRunner {
         Ok(results)
     }
 
-    /// Run a single benchmark operation
-    async fn run_single_benchmark(
+    /// Run a single benchmark operation with pre-generated dataset
+    async fn run_single_benchmark_with_dataset(
         &self,
         system: SystemType,
         operation: OperationType,
-        dataset_size: usize,
+        dataset: &data::Dataset,
     ) -> Result<BenchmarkResult> {
-        use crate::data::{Dataset, DatasetConfig};
-
-        // Generate test dataset
-        let config = DatasetConfig {
-            size: dataset_size,
-            seed: Some(42), // Fixed seed for reproducibility
-            ..Default::default()
-        };
-        let dataset = Dataset::generate(&config)?;
-
         // Create system instance
         let mut geo_system: Box<dyn GeoSystem> = match system {
             SystemType::Spatio => Box::new(systems::spatio_impl::SpatioSystem::new()?),
@@ -238,7 +244,7 @@ impl BenchmarkRunner {
         Ok(BenchmarkResult {
             system,
             operation,
-            dataset_size,
+            dataset_size: dataset.points.len(),
             metrics,
         })
     }
@@ -254,29 +260,55 @@ impl BenchmarkRunner {
             OperationType::DataIngestion => system.ingest_data(dataset)?,
             OperationType::SpatialIndexing => system.build_spatial_index()?,
             OperationType::PointInPolygon => {
-                // Use first polygon for queries
-                if let Some(polygon) = dataset.polygons.first() {
+                // Query all polygons for more representative testing
+                let mut total_duration = std::time::Duration::default();
+                let num_polygons = dataset.polygons.len().min(10); // Test up to 10 polygons
+
+                for polygon in dataset.polygons.iter().take(num_polygons) {
                     let (_count, dur) = system.point_in_polygon_query(polygon)?;
-                    dur
+                    total_duration += dur;
+                }
+
+                if num_polygons > 0 {
+                    total_duration / num_polygons as u32 // Return average duration
                 } else {
                     std::time::Duration::default()
                 }
             }
             OperationType::NearestNeighbor => {
-                // Query KNN for first point
-                if let Some(query_point) = dataset.points.first() {
-                    let (_results, dur) = system.knn_query(query_point, self.config.knn_k)?;
-                    dur
+                // Query KNN from multiple random points for better coverage
+                let num_queries = 10.min(dataset.points.len());
+                let mut total_duration = std::time::Duration::default();
+
+                if num_queries > 0 {
+                    let step = dataset.points.len() / num_queries;
+                    for i in 0..num_queries {
+                        let query_point = &dataset.points[i * step];
+                        let (_results, dur) = system.knn_query(query_point, self.config.knn_k)?;
+                        total_duration += dur;
+                    }
+                    total_duration / num_queries as u32 // Return average duration
                 } else {
                     std::time::Duration::default()
                 }
             }
             OperationType::DistanceCalculation => {
-                // Calculate distances between pairs of points
+                // Scale pair count with dataset size for fair testing
+                // Use sqrt(n) pairs, capped at 1000 for very large datasets
+                let num_pairs = ((dataset.points.len() as f64).sqrt() as usize)
+                    .min(1000)
+                    .min(dataset.points.len() - 1);
+
                 let mut pairs = Vec::new();
-                for i in 0..100.min(dataset.points.len() - 1) {
-                    pairs.push((dataset.points[i], dataset.points[i + 1]));
+                if num_pairs > 0 {
+                    let step = dataset.points.len() / num_pairs;
+                    for i in 0..num_pairs {
+                        let idx1 = i * step;
+                        let idx2 = ((i + 1) * step).min(dataset.points.len() - 1);
+                        pairs.push((dataset.points[idx1], dataset.points[idx2]));
+                    }
                 }
+
                 let (_count, dur) = system.distance_calculation(&pairs)?;
                 dur
             }

@@ -77,8 +77,10 @@ impl GeoSystem for SpatioSystem {
         let (result, duration) = measure_time(|| -> Result<Vec<Point<f64>>> {
             let spatio_center = spatio::Point::new(center.x(), center.y());
 
-            // Use K-nearest neighbor query with a reasonable max radius
-            let max_radius = 1_000_000.0; // 1000 km in meters
+            // Use Haversine distance metric (geodesic distance - accounts for Earth's curvature)
+            // This is more accurate than Euclidean for geospatial data, measuring true distance
+            // on Earth's surface in meters. Spatio natively supports this metric.
+            let max_radius = 1_000_000.0; // Maximum search radius in meters
             let results = self
                 .db
                 .knn(
@@ -115,7 +117,8 @@ impl GeoSystem for SpatioSystem {
                 let spatio_p1 = spatio::Point::new(p1.x(), p1.y());
                 let spatio_p2 = spatio::Point::new(p2.x(), p2.y());
 
-                // Calculate distance using Haversine formula
+                // Calculate Haversine distance (geodesic distance on Earth's surface)
+                // Returns distance in meters, accounting for Earth's curvature
                 let _distance = self
                     .db
                     .distance_between(&spatio_p1, &spatio_p2, spatio::DistanceMetric::Haversine)

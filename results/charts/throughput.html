@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Throughput Comparison</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+    <style> .container { display: flex; justify-content: center; align-items: center; } .item { margin: auto; } </style>
+  </head>
+  <body>
+      <div class="container">
+        <div class="item" id="chart" style="width: 1200px; height: 600px"></div>
+      </div>
+      
+      <script type="text/javascript">
+          
+          var chart = echarts.init(document.getElementById('chart'), null, { renderer: 'canvas' });
+          var option = {
+  "title": [
+    {
+      "text": "Throughput Comparison by Operation (10K dataset)",
+      "subtext": "Higher is better",
+      "left": "center"
+    }
+  ],
+  "tooltip": {
+    "trigger": "axis"
+  },
+  "legend": {
+    "top": "bottom"
+  },
+  "toolbox": {
+    "show": true
+  },
+  "grid": [
+    {
+      "left": "3%",
+      "right": "4%",
+      "bottom": "15%",
+      "containLabel": true
+    }
+  ],
+  "xAxis": [
+    {
+      "type": "category",
+      "data": [
+        "Data Ingestion",
+        "Spatial Indexing",
+        "Point-in-Polygon",
+        "Nearest Neighbor",
+        "Distance Calculation"
+      ]
+    }
+  ],
+  "yAxis": [
+    {
+      "type": "value",
+      "name": "ops/s"
+    }
+  ],
+  "series": [
+    {
+      "type": "bar",
+      "name": "Spatio",
+      "label": {
+        "show": false
+      },
+      "itemStyle": {
+        "color": "#00D7FF"
+      },
+      "data": [
+        15.0,
+        324.77,
+        345.13,
+        342.74,
+        198.12
+      ]
+    },
+    {
+      "type": "bar",
+      "name": "SpatiaLite",
+      "label": {
+        "show": false
+      },
+      "itemStyle": {
+        "color": "#00FF87"
+      },
+      "data": [
+        47.03,
+        335.32,
+        329.27,
+        336.51,
+        306.72
+      ]
+    },
+    {
+      "type": "bar",
+      "name": "SurrealDB",
+      "label": {
+        "show": false
+      },
+      "itemStyle": {
+        "color": "#FFAF00"
+      },
+      "data": [
+        1.7,
+        300.98,
+        254.94,
+        271.31,
+        171.73
+      ]
+    }
+  ]
+};
+          chart.setOption(option);
+      </script>
+  </body>
+</html>

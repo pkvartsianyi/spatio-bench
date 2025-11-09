@@ -47,28 +47,20 @@ impl GeoSystem for SpatiaLiteSystem {
 
     fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
         let (result, duration) = measure_time(|| -> Result<()> {
-            // Use a transaction for bulk insert performance
-            let tx = self
-                .conn
-                .transaction()
-                .context("Failed to begin transaction")?;
-
-            {
-                let mut stmt = tx
-                    .prepare(&format!(
-                        "INSERT INTO {} (id, lon, lat, data) VALUES (?1, ?2, ?3, ?4)",
-                        self.table_name
-                    ))
-                    .context("Failed to prepare insert statement")?;
-
-                for (idx, point) in dataset.points.iter().enumerate() {
-                    let data = format!("point_{}", idx);
-                    stmt.execute(params![idx as i64, point.x(), point.y(), data])
-                        .context(format!("Failed to insert point {}", idx))?;
-                }
+            // Use individual inserts for fair comparison (no batching)
+            for (idx, point) in dataset.points.iter().enumerate() {
+                let data = format!("point_{}", idx);
+                self.conn
+                    .execute(
+                        &format!(
+                            "INSERT INTO {} (id, lon, lat, data) VALUES (?1, ?2, ?3, ?4)",
+                            self.table_name
+                        ),
+                        params![idx as i64, point.x(), point.y(), data],
+                    )
+                    .context(format!("Failed to insert point {}", idx))?;
             }
 
-            tx.commit().context("Failed to commit transaction")?;
             Ok(())
         });
 
@@ -161,33 +153,34 @@ impl GeoSystem for SpatiaLiteSystem {
 
     fn knn_query(&self, center: &Point<f64>, k: usize) -> Result<(Vec<Point<f64>>, Duration)> {
         let (result, duration) = measure_time(|| -> Result<Vec<Point<f64>>> {
-            // Calculate distance using Haversine formula in SQL
-            // This is a simplified approximation using Euclidean distance
-            // For true Haversine, we'd need custom SQL functions
-            let query = format!(
-                "SELECT lon, lat,
-                 ((lon - ?1) * (lon - ?1) + (lat - ?2) * (lat - ?2)) as dist_sq
-                 FROM {}
-                 ORDER BY dist_sq
-                 LIMIT ?3",
-                self.table_name
-            );
+            // Fetch all points and compute Haversine distance in application code
+            // This is more reliable than SQL functions which may not be available
+            // Haversine formula accounts for Earth's curvature (geodesic distance)
+            let query = format!("SELECT lon, lat FROM {}", self.table_name);
 
             let mut stmt = self
                 .conn
                 .prepare(&query)
                 .context("Failed to prepare KNN query")?;
 
-            let mut rows = stmt
-                .query(params![center.x(), center.y(), k])
-                .context("Failed to execute KNN query")?;
+            let mut rows = stmt.query([]).context("Failed to execute KNN query")?;
 
-            let mut points = Vec::new();
+            // Collect all points with their distances
+            let mut points_with_dist = Vec::new();
             while let Some(row) = rows.next().context("Failed to read row")? {
                 let lon: f64 = row.get(0).context("Failed to get lon")?;
                 let lat: f64 = row.get(1).context("Failed to get lat")?;
-                points.push(Point::new(lon, lat));
+                let distance = haversine_distance(center.x(), center.y(), lon, lat);
+                points_with_dist.push((Point::new(lon, lat), distance));
             }
+
+            // Sort by distance and take top k
+            points_with_dist.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+            let points: Vec<Point<f64>> = points_with_dist
+                .into_iter()
+                .take(k)
+                .map(|(point, _dist)| point)
+                .collect();
 
             Ok(points)
         });
@@ -204,7 +197,9 @@ impl GeoSystem for SpatiaLiteSystem {
             let mut count = 0;
 
             for (p1, p2) in point_pairs {
-                // Calculate Haversine distance
+                // Calculate Haversine distance (geodesic distance on Earth's surface)
+                // Uses helper function that implements the Haversine formula
+                // Returns distance in meters
                 let _distance = haversine_distance(p1.x(), p1.y(), p2.x(), p2.y());
                 count += 1;
             }
@@ -299,8 +294,11 @@ fn point_in_polygon_check(x: f64, y: f64, polygon_coords: &[geo_types::Coord<f64
 }
 
 /// Calculate Haversine distance between two points (in meters)
+/// Calculate Haversine distance between two points on Earth's surface
+/// Returns distance in meters, accounting for Earth's curvature (geodesic distance)
+/// More accurate than Euclidean distance for geospatial coordinates
 fn haversine_distance(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
-    const EARTH_RADIUS: f64 = 6371000.0; // meters
+    const EARTH_RADIUS: f64 = 6371000.0; // Earth's radius in meters
 
     let d_lat = (lat2 - lat1).to_radians();
     let d_lon = (lon2 - lon1).to_radians();

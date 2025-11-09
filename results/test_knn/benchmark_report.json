@@ -1,0 +1,561 @@
+{
+  "generated_at": "2025-11-09T16:54:42.823202+00:00",
+  "config": {
+    "dataset_sizes": [
+      150
+    ],
+    "num_runs": 1,
+    "warmup_runs": 0,
+    "knn_k": 10,
+    "systems_tested": [
+      "Spatio",
+      "SpatiaLite",
+      "SurrealDB"
+    ]
+  },
+  "results": [
+    {
+      "system": "Spatio",
+      "operation": "DataIngestion",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 221.93656520318737,
+        "latency_ms": 1.021042,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 1.021042,
+        "latency_max_ms": 1.021042,
+        "latency_p50_ms": 1.021042,
+        "latency_p95_ms": 1.021042,
+        "latency_p99_ms": 1.021042,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 11.359375,
+          "peak_mb": 11.359375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 11911168
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 4505792
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "SpatialIndexing",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 282.86878735282335,
+        "latency_ms": 0.000041,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.000041,
+        "latency_max_ms": 0.000041,
+        "latency_p50_ms": 0.000041,
+        "latency_p95_ms": 0.000041,
+        "latency_p99_ms": 0.000041,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.25,
+          "peak_mb": 12.25,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12845056
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3535208
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "PointInPolygon",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 294.33770778034636,
+        "latency_ms": 0.003375,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.003375,
+        "latency_max_ms": 0.003375,
+        "latency_p50_ms": 0.003375,
+        "latency_p95_ms": 0.003375,
+        "latency_p99_ms": 0.003375,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.3125,
+          "peak_mb": 12.3125,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12910592
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3397458
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "NearestNeighbor",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 215.74777531681482,
+        "latency_ms": 0.000458,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.000458,
+        "latency_max_ms": 0.000458,
+        "latency_p50_ms": 0.000458,
+        "latency_p95_ms": 0.000458,
+        "latency_p99_ms": 0.000458,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.34375,
+          "peak_mb": 12.34375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12943360
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 4635042
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "DistanceCalculation",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 284.25580976236785,
+        "latency_ms": 0.002334,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.002334,
+        "latency_max_ms": 0.002334,
+        "latency_p50_ms": 0.002334,
+        "latency_p95_ms": 0.002334,
+        "latency_p99_ms": 0.002334,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.359375,
+          "peak_mb": 12.359375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12959744
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3517958
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SpatiaLite",
+      "operation": "DataIngestion",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 258.58167948800826,
+        "latency_ms": 0.103042,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.103042,
+        "latency_max_ms": 0.103042,
+        "latency_p50_ms": 0.103042,
+        "latency_p95_ms": 0.103042,
+        "latency_p99_ms": 0.103042,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 13.5,
+          "peak_mb": 13.5,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 14155776
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3867250
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SpatiaLite",
+      "operation": "SpatialIndexing",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 267.2932733776702,
+        "latency_ms": 0.1145,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.1145,
+        "latency_max_ms": 0.1145,
+        "latency_p50_ms": 0.1145,
+        "latency_p95_ms": 0.1145,
+        "latency_p99_ms": 0.1145,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 13.640625,
+          "peak_mb": 13.640625,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 14303232
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3741209
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SpatiaLite",
+      "operation": "PointInPolygon",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 323.1234926289069,
+        "latency_ms": 0.021167,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.021167,
+        "latency_max_ms": 0.021167,
+        "latency_p50_ms": 0.021167,
+        "latency_p95_ms": 0.021167,
+        "latency_p99_ms": 0.021167,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 13.734375,
+          "peak_mb": 13.734375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 14401536
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3094792
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SpatiaLite",
+      "operation": "NearestNeighbor",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 277.1458083497935,
+        "latency_ms": 0.033207999999999994,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.033207999999999994,
+        "latency_max_ms": 0.033207999999999994,
+        "latency_p50_ms": 0.033207999999999994,
+        "latency_p95_ms": 0.033207999999999994,
+        "latency_p99_ms": 0.033207999999999994,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 13.734375,
+          "peak_mb": 13.734375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 14401536
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3608209
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SpatiaLite",
+      "operation": "DistanceCalculation",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 327.5376635559323,
+        "latency_ms": 0.004334,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.004334,
+        "latency_max_ms": 0.004334,
+        "latency_p50_ms": 0.004334,
+        "latency_p95_ms": 0.004334,
+        "latency_p99_ms": 0.004334,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 13.75,
+          "peak_mb": 13.75,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 14417920
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3053084
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "DataIngestion",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 52.68345273862285,
+        "latency_ms": 13.151917000000001,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 13.151917000000001,
+        "latency_max_ms": 13.151917000000001,
+        "latency_p50_ms": 13.151917000000001,
+        "latency_p95_ms": 13.151917000000001,
+        "latency_p99_ms": 13.151917000000001,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 18.96875,
+          "peak_mb": 18.96875,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 19890176
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 18981292
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "SpatialIndexing",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 255.498585048836,
+        "latency_ms": 0.286917,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.286917,
+        "latency_max_ms": 0.286917,
+        "latency_p50_ms": 0.286917,
+        "latency_p95_ms": 0.286917,
+        "latency_p99_ms": 0.286917,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 21.75,
+          "peak_mb": 21.75,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 22806528
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3913916
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "PointInPolygon",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 154.428229480349,
+        "latency_ms": 0.272375,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.272375,
+        "latency_max_ms": 0.272375,
+        "latency_p50_ms": 0.272375,
+        "latency_p95_ms": 0.272375,
+        "latency_p99_ms": 0.272375,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 22.375,
+          "peak_mb": 22.375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 23461888
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 6475500
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "NearestNeighbor",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 271.95780520260723,
+        "latency_ms": 0.204458,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.204458,
+        "latency_max_ms": 0.204458,
+        "latency_p50_ms": 0.204458,
+        "latency_p95_ms": 0.204458,
+        "latency_p99_ms": 0.204458,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 22.984375,
+          "peak_mb": 22.984375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 24100864
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3677041
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "DistanceCalculation",
+      "dataset_size": 150,
+      "metrics": {
+        "throughput_ops_per_sec": 83.01826518059545,
+        "latency_ms": 7.049917,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 7.049917,
+        "latency_max_ms": 7.049917,
+        "latency_p50_ms": 7.049917,
+        "latency_p95_ms": 7.049917,
+        "latency_p99_ms": 7.049917,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 23.03125,
+          "peak_mb": 23.03125,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 24150016
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 12045542
+        },
+        "operations_completed": 1
+      }
+    }
+  ],
+  "summary": {
+    "total_benchmarks": 15,
+    "total_duration_secs": 0.082049293,
+    "winners_by_operation": {
+      "Nearest Neighbor": {
+        "system": "SpatiaLite",
+        "metric": "throughput",
+        "value": 277.1458083497935
+      },
+      "Distance Calculation": {
+        "system": "SpatiaLite",
+        "metric": "throughput",
+        "value": 327.5376635559323
+      },
+      "Data Ingestion": {
+        "system": "SpatiaLite",
+        "metric": "throughput",
+        "value": 258.58167948800826
+      },
+      "Point-in-Polygon": {
+        "system": "SpatiaLite",
+        "metric": "throughput",
+        "value": 323.1234926289069
+      },
+      "Spatial Indexing": {
+        "system": "Spatio",
+        "metric": "throughput",
+        "value": 282.86878735282335
+      }
+    },
+    "overall_winner": "SpatiaLite"
+  },
+  "comparison": {
+    "performance_ratios": {
+      "Spatio/SpatiaLite": 0.8936938885081996,
+      "Spatio/SurrealDB": 1.5890023910478857
+    },
+    "insights": [
+      "Spatio has the lowest average memory footprint across all operations",
+      "SpatiaLite demonstrates the most efficient CPU utilization",
+      "All systems show consistent latency patterns across dataset sizes"
+    ],
+    "recommendations": [
+      "For high-throughput applications, consider the system with best ops/sec metrics",
+      "For memory-constrained environments, prioritize systems with lower memory footprint",
+      "Consider latency P95/P99 values for user-facing applications requiring predictable performance"
+    ]
+  }
+}

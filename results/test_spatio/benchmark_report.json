@@ -1,0 +1,226 @@
+{
+  "generated_at": "2025-11-09T16:54:42.016111+00:00",
+  "config": {
+    "dataset_sizes": [
+      200
+    ],
+    "num_runs": 1,
+    "warmup_runs": 0,
+    "knn_k": 10,
+    "systems_tested": [
+      "Spatio"
+    ]
+  },
+  "results": [
+    {
+      "system": "Spatio",
+      "operation": "DataIngestion",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 227.26627084457826,
+        "latency_ms": 1.169958,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 1.169958,
+        "latency_max_ms": 1.169958,
+        "latency_p50_ms": 1.169958,
+        "latency_p95_ms": 1.169958,
+        "latency_p99_ms": 1.169958,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 11.390625,
+          "peak_mb": 11.390625,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 11943936
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 4400125
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "SpatialIndexing",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 297.81475445769127,
+        "latency_ms": 0.0,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.0,
+        "latency_max_ms": 0.0,
+        "latency_p50_ms": 0.0,
+        "latency_p95_ms": 0.0,
+        "latency_p99_ms": 0.0,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.109375,
+          "peak_mb": 12.109375,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12697600
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3357792
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "PointInPolygon",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 339.0931699175529,
+        "latency_ms": 0.004916,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.004916,
+        "latency_max_ms": 0.004916,
+        "latency_p50_ms": 0.004916,
+        "latency_p95_ms": 0.004916,
+        "latency_p99_ms": 0.004916,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.28125,
+          "peak_mb": 12.28125,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12877824
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 2949042
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "NearestNeighbor",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 347.8412104874125,
+        "latency_ms": 0.000334,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.000334,
+        "latency_max_ms": 0.000334,
+        "latency_p50_ms": 0.000334,
+        "latency_p95_ms": 0.000334,
+        "latency_p99_ms": 0.000334,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.390625,
+          "peak_mb": 12.390625,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12992512
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 2874875
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "Spatio",
+      "operation": "DistanceCalculation",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 300.24016210566833,
+        "latency_ms": 0.002417,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.002417,
+        "latency_max_ms": 0.002417,
+        "latency_p50_ms": 0.002417,
+        "latency_p95_ms": 0.002417,
+        "latency_p99_ms": 0.002417,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 12.390625,
+          "peak_mb": 12.390625,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 12992512
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3330667
+        },
+        "operations_completed": 1
+      }
+    }
+  ],
+  "summary": {
+    "total_benchmarks": 5,
+    "total_duration_secs": 0.016912501,
+    "winners_by_operation": {
+      "Spatial Indexing": {
+        "system": "Spatio",
+        "metric": "throughput",
+        "value": 297.81475445769127
+      },
+      "Point-in-Polygon": {
+        "system": "Spatio",
+        "metric": "throughput",
+        "value": 339.0931699175529
+      },
+      "Data Ingestion": {
+        "system": "Spatio",
+        "metric": "throughput",
+        "value": 227.26627084457826
+      },
+      "Distance Calculation": {
+        "system": "Spatio",
+        "metric": "throughput",
+        "value": 300.24016210566833
+      },
+      "Nearest Neighbor": {
+        "system": "Spatio",
+        "metric": "throughput",
+        "value": 347.8412104874125
+      }
+    },
+    "overall_winner": "Spatio"
+  },
+  "comparison": {
+    "performance_ratios": {},
+    "insights": [
+      "Spatio has the lowest average memory footprint across all operations",
+      "Spatio demonstrates the most efficient CPU utilization",
+      "All systems show consistent latency patterns across dataset sizes"
+    ],
+    "recommendations": [
+      "For high-throughput applications, consider the system with best ops/sec metrics",
+      "For memory-constrained environments, prioritize systems with lower memory footprint",
+      "Consider latency P95/P99 values for user-facing applications requiring predictable performance"
+    ]
+  }
+}

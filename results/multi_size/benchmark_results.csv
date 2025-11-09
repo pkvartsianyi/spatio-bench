@@ -1,0 +1,46 @@
+System,Operation,Dataset Size,Throughput (ops/s),Latency (ms),Latency StdDev (ms),Latency P95 (ms),Latency P99 (ms),CPU Avg (%),CPU Peak (%),Memory Avg (MB),Memory Peak (MB)
+Spatio,Data Ingestion,100,242.91,0.58,0.01,0.59,0.59,0.08,0.16,11.70,11.73
+Spatio,Spatial Indexing,100,323.44,0.00,0.00,0.00,0.00,0.08,0.15,11.81,11.81
+Spatio,Point-in-Polygon,100,287.66,0.00,0.00,0.00,0.00,0.08,0.15,12.11,12.11
+Spatio,Nearest Neighbor,100,352.75,0.00,0.00,0.00,0.00,0.07,0.15,12.14,12.14
+Spatio,Distance Calculation,100,309.49,0.00,0.00,0.00,0.00,0.11,0.21,12.16,12.17
+Spatio,Data Ingestion,500,181.77,2.66,0.02,2.68,2.68,0.10,0.20,12.70,12.72
+Spatio,Spatial Indexing,500,324.75,0.00,0.00,0.00,0.00,0.07,0.14,12.77,12.77
+Spatio,Point-in-Polygon,500,264.61,0.00,0.00,0.00,0.00,0.09,0.19,12.88,12.88
+Spatio,Nearest Neighbor,500,223.66,0.00,0.00,0.00,0.00,0.07,0.13,13.20,13.20
+Spatio,Distance Calculation,500,306.76,0.00,0.00,0.00,0.00,0.10,0.21,13.22,13.22
+Spatio,Data Ingestion,1000,121.19,5.33,0.17,5.44,5.45,0.15,0.29,13.95,13.97
+Spatio,Spatial Indexing,1000,340.48,0.00,0.00,0.00,0.00,0.12,0.24,13.97,13.97
+Spatio,Point-in-Polygon,1000,328.64,0.00,0.00,0.00,0.00,0.11,0.22,13.97,13.97
+Spatio,Nearest Neighbor,1000,309.12,0.00,0.00,0.00,0.00,0.10,0.21,13.98,13.98
+Spatio,Distance Calculation,1000,329.53,0.00,0.00,0.00,0.00,0.13,0.25,14.00,14.00
+SpatiaLite,Data Ingestion,100,309.18,0.05,0.00,0.05,0.05,0.11,0.22,15.22,15.22
+SpatiaLite,Spatial Indexing,100,339.67,0.07,0.01,0.07,0.07,0.09,0.19,15.33,15.33
+SpatiaLite,Point-in-Polygon,100,351.47,0.01,0.00,0.02,0.02,0.09,0.19,15.33,15.33
+SpatiaLite,Nearest Neighbor,100,354.92,0.02,0.01,0.03,0.03,0.09,0.19,15.34,15.34
+SpatiaLite,Distance Calculation,100,351.39,0.00,0.00,0.00,0.00,0.10,0.19,15.34,15.34
+SpatiaLite,Data Ingestion,500,333.27,0.18,0.02,0.20,0.20,0.11,0.21,15.34,15.34
+SpatiaLite,Spatial Indexing,500,376.02,0.04,0.01,0.04,0.04,0.08,0.17,15.34,15.34
+SpatiaLite,Point-in-Polygon,500,383.95,0.01,0.00,0.01,0.01,0.07,0.14,15.34,15.34
+SpatiaLite,Nearest Neighbor,500,384.43,0.01,0.00,0.01,0.01,0.08,0.15,15.34,15.34
+SpatiaLite,Distance Calculation,500,347.94,0.00,0.00,0.00,0.00,0.06,0.12,15.34,15.34
+SpatiaLite,Data Ingestion,1000,326.79,0.32,0.00,0.32,0.32,0.11,0.23,15.36,15.36
+SpatiaLite,Spatial Indexing,1000,337.28,0.04,0.01,0.05,0.05,0.13,0.26,15.36,15.36
+SpatiaLite,Point-in-Polygon,1000,367.14,0.01,0.00,0.01,0.01,0.12,0.24,15.36,15.36
+SpatiaLite,Nearest Neighbor,1000,374.71,0.01,0.00,0.01,0.01,0.10,0.20,15.38,15.38
+SpatiaLite,Distance Calculation,1000,366.80,0.00,0.00,0.00,0.00,0.12,0.24,15.38,15.38
+SurrealDB,Data Ingestion,100,126.63,4.51,0.60,4.89,4.92,0.15,0.30,24.24,24.25
+SurrealDB,Spatial Indexing,100,342.57,0.08,0.00,0.08,0.08,0.12,0.24,24.70,24.72
+SurrealDB,Point-in-Polygon,100,351.63,0.10,0.01,0.11,0.11,0.09,0.17,25.19,25.19
+SurrealDB,Nearest Neighbor,100,376.86,0.06,0.00,0.06,0.06,0.15,0.29,25.23,25.23
+SurrealDB,Distance Calculation,100,180.90,2.94,0.08,2.99,3.00,0.12,0.23,25.48,25.48
+SurrealDB,Data Ingestion,500,39.94,20.22,0.35,20.45,20.47,0.26,0.52,25.91,25.94
+SurrealDB,Spatial Indexing,500,347.48,0.06,0.01,0.06,0.06,0.10,0.20,26.02,26.02
+SurrealDB,Point-in-Polygon,500,357.39,0.08,0.01,0.09,0.09,0.12,0.24,26.02,26.03
+SurrealDB,Nearest Neighbor,500,353.02,0.06,0.01,0.06,0.06,0.13,0.25,26.03,26.03
+SurrealDB,Distance Calculation,500,177.02,3.06,0.31,3.26,3.27,0.14,0.29,26.03,26.03
+SurrealDB,Data Ingestion,1000,22.92,36.82,0.15,36.91,36.92,0.44,0.87,26.70,26.72
+SurrealDB,Spatial Indexing,1000,384.96,0.05,0.00,0.05,0.05,0.02,0.04,26.78,26.78
+SurrealDB,Point-in-Polygon,1000,346.42,0.06,0.00,0.06,0.06,0.13,0.27,26.78,26.78
+SurrealDB,Nearest Neighbor,1000,291.29,0.08,0.02,0.09,0.09,0.10,0.21,26.78,26.78
+SurrealDB,Distance Calculation,1000,182.92,2.84,0.04,2.86,2.87,0.14,0.27,26.78,26.78

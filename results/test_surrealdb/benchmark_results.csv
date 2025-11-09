@@ -1,0 +1,6 @@
+System,Operation,Dataset Size,Throughput (ops/s),Latency (ms),Latency StdDev (ms),Latency P95 (ms),Latency P99 (ms),CPU Avg (%),CPU Peak (%),Memory Avg (MB),Memory Peak (MB)
+SurrealDB,Data Ingestion,200,39.23,20.88,0.00,20.88,20.88,0.00,0.00,16.92,16.92
+SurrealDB,Spatial Indexing,200,241.97,0.34,0.00,0.34,0.34,0.00,0.00,20.33,20.33
+SurrealDB,Point-in-Polygon,200,268.90,0.22,0.00,0.22,0.22,0.00,0.00,21.14,21.14
+SurrealDB,Nearest Neighbor,200,245.30,0.25,0.00,0.25,0.25,0.00,0.00,21.70,21.70
+SurrealDB,Distance Calculation,200,94.42,6.22,0.00,6.22,6.22,0.00,0.00,21.77,21.77

@@ -1,0 +1,226 @@
+{
+  "generated_at": "2025-11-09T16:54:42.157354+00:00",
+  "config": {
+    "dataset_sizes": [
+      200
+    ],
+    "num_runs": 1,
+    "warmup_runs": 0,
+    "knn_k": 10,
+    "systems_tested": [
+      "SurrealDB"
+    ]
+  },
+  "results": [
+    {
+      "system": "SurrealDB",
+      "operation": "DataIngestion",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 39.23145578124541,
+        "latency_ms": 20.876042,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 20.876042,
+        "latency_max_ms": 20.876042,
+        "latency_p50_ms": 20.876042,
+        "latency_p95_ms": 20.876042,
+        "latency_p99_ms": 20.876042,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 16.921875,
+          "peak_mb": 16.921875,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 17743872
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 25489750
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "SpatialIndexing",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 241.9696328110822,
+        "latency_ms": 0.339333,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.339333,
+        "latency_max_ms": 0.339333,
+        "latency_p50_ms": 0.339333,
+        "latency_p95_ms": 0.339333,
+        "latency_p99_ms": 0.339333,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 20.328125,
+          "peak_mb": 20.328125,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 21315584
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 4132750
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "PointInPolygon",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 268.90459829552134,
+        "latency_ms": 0.221,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.221,
+        "latency_max_ms": 0.221,
+        "latency_p50_ms": 0.221,
+        "latency_p95_ms": 0.221,
+        "latency_p99_ms": 0.221,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 21.140625,
+          "peak_mb": 21.140625,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 22167552
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 3718791
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "NearestNeighbor",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 245.30348088092404,
+        "latency_ms": 0.254459,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 0.254459,
+        "latency_max_ms": 0.254459,
+        "latency_p50_ms": 0.254459,
+        "latency_p95_ms": 0.254459,
+        "latency_p99_ms": 0.254459,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 21.703125,
+          "peak_mb": 21.703125,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 22757376
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 4076583
+        },
+        "operations_completed": 1
+      }
+    },
+    {
+      "system": "SurrealDB",
+      "operation": "DistanceCalculation",
+      "dataset_size": 200,
+      "metrics": {
+        "throughput_ops_per_sec": 94.41756166646996,
+        "latency_ms": 6.2151250000000005,
+        "latency_std_dev_ms": 0.0,
+        "latency_min_ms": 6.2151250000000005,
+        "latency_max_ms": 6.2151250000000005,
+        "latency_p50_ms": 6.2151250000000005,
+        "latency_p95_ms": 6.2151250000000005,
+        "latency_p99_ms": 6.2151250000000005,
+        "cpu": {
+          "average_percent": 0.0,
+          "peak_percent": 0.0,
+          "std_dev_percent": 0.0,
+          "cores_used": 10
+        },
+        "memory": {
+          "average_mb": 21.765625,
+          "peak_mb": 21.765625,
+          "std_dev_mb": 0.0,
+          "rss_bytes": 22822912
+        },
+        "energy": null,
+        "total_duration": {
+          "secs": 0,
+          "nanos": 10591250
+        },
+        "operations_completed": 1
+      }
+    }
+  ],
+  "summary": {
+    "total_benchmarks": 5,
+    "total_duration_secs": 0.048009124,
+    "winners_by_operation": {
+      "Spatial Indexing": {
+        "system": "SurrealDB",
+        "metric": "throughput",
+        "value": 241.9696328110822
+      },
+      "Data Ingestion": {
+        "system": "SurrealDB",
+        "metric": "throughput",
+        "value": 39.23145578124541
+      },
+      "Nearest Neighbor": {
+        "system": "SurrealDB",
+        "metric": "throughput",
+        "value": 245.30348088092404
+      },
+      "Distance Calculation": {
+        "system": "SurrealDB",
+        "metric": "throughput",
+        "value": 94.41756166646996
+      },
+      "Point-in-Polygon": {
+        "system": "SurrealDB",
+        "metric": "throughput",
+        "value": 268.90459829552134
+      }
+    },
+    "overall_winner": "SurrealDB"
+  },
+  "comparison": {
+    "performance_ratios": {},
+    "insights": [
+      "SurrealDB has the lowest average memory footprint across all operations",
+      "SurrealDB demonstrates the most efficient CPU utilization",
+      "All systems show consistent latency patterns across dataset sizes"
+    ],
+    "recommendations": [
+      "For high-throughput applications, consider the system with best ops/sec metrics",
+      "For memory-constrained environments, prioritize systems with lower memory footprint",
+      "Consider latency P95/P99 values for user-facing applications requiring predictable performance"
+    ]
+  }
+}

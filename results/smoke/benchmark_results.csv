@@ -1,0 +1,16 @@
+System,Operation,Dataset Size,Throughput (ops/s),Latency (ms),Latency StdDev (ms),Latency P95 (ms),Latency P99 (ms),CPU Avg (%),CPU Peak (%),Memory Avg (MB),Memory Peak (MB)
+Spatio,Data Ingestion,100,179.08,0.66,0.00,0.66,0.66,0.00,0.00,11.03,11.03
+Spatio,Spatial Indexing,100,342.47,0.00,0.00,0.00,0.00,0.00,0.00,12.02,12.02
+Spatio,Point-in-Polygon,100,348.15,0.02,0.00,0.02,0.02,0.00,0.00,12.05,12.05
+Spatio,Nearest Neighbor,100,403.93,0.00,0.00,0.00,0.00,0.00,0.00,12.08,12.08
+Spatio,Distance Calculation,100,327.32,0.00,0.00,0.00,0.00,0.00,0.00,12.11,12.11
+SpatiaLite,Data Ingestion,100,299.42,0.09,0.00,0.09,0.09,0.00,0.00,13.23,13.23
+SpatiaLite,Spatial Indexing,100,270.39,0.12,0.00,0.12,0.12,0.00,0.00,13.62,13.62
+SpatiaLite,Point-in-Polygon,100,304.26,0.03,0.00,0.03,0.03,0.00,0.00,13.77,13.77
+SpatiaLite,Nearest Neighbor,100,297.49,0.06,0.00,0.06,0.06,0.00,0.00,13.81,13.81
+SpatiaLite,Distance Calculation,100,316.46,0.00,0.00,0.00,0.00,0.00,0.00,13.86,13.86
+SurrealDB,Data Ingestion,100,92.19,7.45,0.00,7.45,7.45,0.00,0.00,19.16,19.16
+SurrealDB,Spatial Indexing,100,238.93,0.71,0.00,0.71,0.71,0.00,0.00,21.86,21.86
+SurrealDB,Point-in-Polygon,100,249.04,0.66,0.00,0.66,0.66,0.00,0.00,22.72,22.72
+SurrealDB,Nearest Neighbor,100,293.66,0.17,0.00,0.17,0.17,0.00,0.00,23.28,23.28
+SurrealDB,Distance Calculation,100,140.39,3.32,0.00,3.32,3.32,0.00,0.00,23.31,23.31

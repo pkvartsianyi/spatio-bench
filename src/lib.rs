@@ -29,8 +29,6 @@ pub struct BenchmarkConfig {
     pub num_runs: usize,
     /// Number of warm-up runs before measurement
     pub warmup_runs: usize,
-    /// K value for K-Nearest Neighbor queries
-    pub knn_k: usize,
     /// Output directory for results
     pub output_dir: String,
     /// Enable energy measurement (if available)
@@ -45,7 +43,6 @@ impl Default for BenchmarkConfig {
             dataset_sizes: vec![10_000, 100_000, 1_000_000],
             num_runs: 5,
             warmup_runs: 1,
-            knn_k: 10,
             output_dir: "results".to_string(),
             measure_energy: false,
             systems: vec![
@@ -97,8 +94,6 @@ pub enum OperationType {
     SpatialIndexing,
     /// Point-in-polygon containment query
     PointInPolygon,
-    /// K-Nearest Neighbor query
-    NearestNeighbor,
     /// Batch distance calculation
     DistanceCalculation,
 }
@@ -109,7 +104,6 @@ impl fmt::Display for OperationType {
             OperationType::DataIngestion => write!(f, "Data Ingestion"),
             OperationType::SpatialIndexing => write!(f, "Spatial Indexing"),
             OperationType::PointInPolygon => write!(f, "Point-in-Polygon"),
-            OperationType::NearestNeighbor => write!(f, "Nearest Neighbor"),
             OperationType::DistanceCalculation => write!(f, "Distance Calculation"),
         }
     }
@@ -121,7 +115,6 @@ impl OperationType {
             OperationType::DataIngestion,
             OperationType::SpatialIndexing,
             OperationType::PointInPolygon,
-            OperationType::NearestNeighbor,
             OperationType::DistanceCalculation,
         ]
     }
@@ -271,23 +264,6 @@ impl BenchmarkRunner {
 
                 if num_polygons > 0 {
                     total_duration / num_polygons as u32 // Return average duration
-                } else {
-                    std::time::Duration::default()
-                }
-            }
-            OperationType::NearestNeighbor => {
-                // Query KNN from multiple random points for better coverage
-                let num_queries = 10.min(dataset.points.len());
-                let mut total_duration = std::time::Duration::default();
-
-                if num_queries > 0 {
-                    let step = dataset.points.len() / num_queries;
-                    for i in 0..num_queries {
-                        let query_point = &dataset.points[i * step];
-                        let (_results, dur) = system.knn_query(query_point, self.config.knn_k)?;
-                        total_duration += dur;
-                    }
-                    total_duration / num_queries as u32 // Return average duration
                 } else {
                     std::time::Duration::default()
                 }

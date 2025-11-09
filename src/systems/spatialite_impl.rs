@@ -151,44 +151,6 @@ impl GeoSystem for SpatiaLiteSystem {
         Ok((count, duration))
     }
 
-    fn knn_query(&self, center: &Point<f64>, k: usize) -> Result<(Vec<Point<f64>>, Duration)> {
-        let (result, duration) = measure_time(|| -> Result<Vec<Point<f64>>> {
-            // Fetch all points and compute Haversine distance in application code
-            // This is more reliable than SQL functions which may not be available
-            // Haversine formula accounts for Earth's curvature (geodesic distance)
-            let query = format!("SELECT lon, lat FROM {}", self.table_name);
-
-            let mut stmt = self
-                .conn
-                .prepare(&query)
-                .context("Failed to prepare KNN query")?;
-
-            let mut rows = stmt.query([]).context("Failed to execute KNN query")?;
-
-            // Collect all points with their distances
-            let mut points_with_dist = Vec::new();
-            while let Some(row) = rows.next().context("Failed to read row")? {
-                let lon: f64 = row.get(0).context("Failed to get lon")?;
-                let lat: f64 = row.get(1).context("Failed to get lat")?;
-                let distance = haversine_distance(center.x(), center.y(), lon, lat);
-                points_with_dist.push((Point::new(lon, lat), distance));
-            }
-
-            // Sort by distance and take top k
-            points_with_dist.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
-            let points: Vec<Point<f64>> = points_with_dist
-                .into_iter()
-                .take(k)
-                .map(|(point, _dist)| point)
-                .collect();
-
-            Ok(points)
-        });
-
-        let points = result?;
-        Ok((points, duration))
-    }
-
     fn distance_calculation(
         &self,
         point_pairs: &[(Point<f64>, Point<f64>)],
@@ -261,9 +223,6 @@ impl GeoSystem for SpatiaLiteSystem {
             OperationType::SpatialIndexing => Some("B-tree indexes on lon/lat columns".to_string()),
             OperationType::PointInPolygon => {
                 Some("Bounding box filter + ray casting algorithm".to_string())
-            }
-            OperationType::NearestNeighbor => {
-                Some("Euclidean distance approximation with ORDER BY + LIMIT".to_string())
             }
             OperationType::DistanceCalculation => {
                 Some("Manual Haversine formula implementation".to_string())

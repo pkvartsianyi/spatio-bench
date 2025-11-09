@@ -191,45 +191,6 @@ impl GeoSystem for SurrealDBSystem {
         Ok((count, duration))
     }
 
-    fn knn_query(&self, center: &Point<f64>, k: usize) -> Result<(Vec<Point<f64>>, Duration)> {
-        let (results, duration) = measure_time(|| -> Result<Vec<Point<f64>>> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    // Calculate distance using SurrealDB's native geo::distance function (Haversine)
-                    // This measures geodesic distance on Earth's surface, accounting for curvature
-                    // geo::distance takes two tuples [lon, lat] and returns distance in meters
-                    let query = format!(
-                        "SELECT lon, lat, geo::distance([lon, lat], [{}, {}]) AS distance FROM {} ORDER BY distance LIMIT {}",
-                        center.x(),
-                        center.y(),
-                        self.table,
-                        k
-                    );
-
-                    let mut response = self
-                        .db
-                        .query(&query)
-                        .await
-                        .context("Failed to execute KNN query")?;
-
-                    let records: Vec<PointRecord> = response
-                        .take(0)
-                        .context("Failed to parse KNN results")?;
-
-                    let points: Vec<Point<f64>> = records
-                        .into_iter()
-                        .map(|r| Point::new(r.lon, r.lat))
-                        .collect();
-
-                    Ok(points)
-                })
-            })
-        });
-
-        let points = results?;
-        Ok((points, duration))
-    }
-
     fn distance_calculation(
         &self,
         point_pairs: &[(Point<f64>, Point<f64>)],
@@ -316,9 +277,6 @@ impl GeoSystem for SurrealDBSystem {
             OperationType::SpatialIndexing => Some("B-tree indexes on lon/lat columns".to_string()),
             OperationType::PointInPolygon => {
                 Some("Bounding box query with ray casting containment".to_string())
-            }
-            OperationType::NearestNeighbor => {
-                Some("Haversine distance via geo::distance()".to_string())
             }
             OperationType::DistanceCalculation => {
                 Some("Haversine distance via geo::distance()".to_string())

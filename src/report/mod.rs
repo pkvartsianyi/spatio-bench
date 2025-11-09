@@ -38,7 +38,6 @@ pub struct ReportConfig {
     pub dataset_sizes: Vec<usize>,
     pub num_runs: usize,
     pub warmup_runs: usize,
-    pub knn_k: usize,
     pub systems_tested: Vec<String>,
 }
 

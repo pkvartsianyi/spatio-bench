@@ -215,7 +215,6 @@ fn generate_per_operation_charts(
         ("Data Ingestion", "data_ingestion"),
         ("Spatial Indexing", "spatial_indexing"),
         ("Point-in-Polygon", "point_in_polygon"),
-        ("Nearest Neighbor", "nearest_neighbor"),
         ("Distance Calculation", "distance_calculation"),
     ];
 
@@ -311,11 +310,7 @@ fn find_ingestion_rate(results: &[BenchmarkResult]) -> f64 {
 }
 
 fn find_best_query_system(results: &[BenchmarkResult]) -> String {
-    let query_ops = vec![
-        "Point-in-Polygon",
-        "Nearest Neighbor",
-        "Distance Calculation",
-    ];
+    let query_ops = vec!["Point-in-Polygon", "Distance Calculation"];
     let mut system_avg: HashMap<String, Vec<f64>> = HashMap::new();
 
     for result in results {
@@ -343,11 +338,7 @@ fn find_best_query_system(results: &[BenchmarkResult]) -> String {
 }
 
 fn find_query_rate(results: &[BenchmarkResult]) -> f64 {
-    let query_ops = vec![
-        "Point-in-Polygon",
-        "Nearest Neighbor",
-        "Distance Calculation",
-    ];
+    let query_ops = vec!["Point-in-Polygon", "Distance Calculation"];
     let mut system_avg: HashMap<String, Vec<f64>> = HashMap::new();
 
     for result in results {

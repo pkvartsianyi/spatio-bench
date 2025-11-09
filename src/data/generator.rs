@@ -28,7 +28,7 @@ impl DatasetGenerator {
     /// Generate a complete dataset
     pub fn generate(&mut self) -> Result<Dataset> {
         let points = self.generate_points(self.config.size);
-        let polygons = self.generate_polygons(self.config.size / 100); // ~1% polygons
+        let polygons = self.generate_polygons(10); // Fixed 10 test polygons for fair comparison
         let linestrings = self.generate_linestrings(self.config.size / 50); // ~2% linestrings
 
         let metadata = DatasetMetadata {

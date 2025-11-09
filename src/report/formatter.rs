@@ -25,7 +25,6 @@ impl ResultFormatter {
         ));
         output.push_str(&format!("- Number of Runs: {}\n", report.config.num_runs));
         output.push_str(&format!("- Warmup Runs: {}\n", report.config.warmup_runs));
-        output.push_str(&format!("- KNN K: {}\n", report.config.knn_k));
         output.push_str(&format!(
             "- Systems Tested: {}\n\n",
             report.config.systems_tested.join(", ")

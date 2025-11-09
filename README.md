@@ -15,11 +15,11 @@ This benchmark suite provides comprehensive performance comparisons across three
 
 ### Key Features
 
-✅ **Reproducible** - Fixed seeds, controlled environments, multiple runs with statistical analysis  
-✅ **Comprehensive** - Tests 5 core operations across multiple dataset sizes  
-✅ **Resource-Aware** - Measures CPU, memory, throughput, and latency  
-✅ **Production-Ready** - Detailed reports in Markdown, JSON, CSV, and HTML formats  
-✅ **Configurable** - Flexible CLI for custom benchmark scenarios  
+✅ **Reproducible** - Fixed seeds, controlled environments, multiple runs with statistical analysis
+✅ **Comprehensive** - Tests 5 core operations across multiple dataset sizes
+✅ **Resource-Aware** - Measures CPU, memory, throughput, and latency
+✅ **Production-Ready** - Detailed reports in Markdown, JSON, CSV, and HTML formats
+✅ **Configurable** - Flexible CLI for custom benchmark scenarios
 
 ## 📊 Benchmark Operations
 
@@ -28,7 +28,6 @@ The suite tests the following geospatial operations:
 1. **Data Ingestion** - Time and resources to load raw geospatial data
 2. **Spatial Indexing** - Index creation performance (R-tree or equivalent)
 3. **Point-in-Polygon** - Containment queries for complex polygons
-4. **K-Nearest Neighbor (KNN)** - Distance-based proximity searches
 5. **Distance Calculation** - Batch distance computations (Haversine/Geodesic)
 
 ## 🔬 Metrics Collected
@@ -142,7 +141,6 @@ Options:
                                 [default: 10000,100000,1000000]
   -r, --runs <RUNS>            Number of benchmark runs [default: 5]
   -w, --warmup <WARMUP>        Number of warmup runs [default: 1]
-  -k, --knn-k <KNN_K>          K value for KNN queries [default: 10]
   -o, --output <OUTPUT>        Output directory [default: results]
   -e, --energy                 Enable energy measurement (experimental)
       --systems <SYSTEMS>      Systems to test (spatio,spatialite,surrealdb)
@@ -250,7 +248,6 @@ All charts are saved to `results/charts/` and include:
   - `operation_data_ingestion.html` - Ingestion performance across dataset sizes
   - `operation_spatial_indexing.html` - Index building scalability
   - `operation_point_in_polygon.html` - PIP query performance
-  - `operation_nearest_neighbor.html` - KNN query performance
   - `operation_distance_calculation.html` - Distance calculation scalability
 
 ### Features
@@ -287,7 +284,6 @@ Winners by Operation:
   • Data Ingestion: Spatio (125847.23 ops/s)
   • Spatial Indexing: Spatio (2.34 ms)
   • Point-in-Polygon: Spatio (45123.11 ops/s)
-  • Nearest Neighbor: Spatio (12456.78 ops/s)
   • Distance Calculation: SpatiaLite (98234.56 ops/s)
 
 Performance Ratios:
@@ -397,7 +393,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ### Build Errors
 
-**Issue**: SpatiaLite linking errors  
+**Issue**: SpatiaLite linking errors
 **Solution**: Install SpatiaLite development libraries
 ```bash
 # Ubuntu/Debian
@@ -407,7 +403,7 @@ sudo apt-get install libsqlite3-dev libspatialite-dev
 brew install spatialite-tools
 ```
 
-**Issue**: Out of memory during large benchmarks  
+**Issue**: Out of memory during large benchmarks
 **Solution**: Reduce dataset sizes or increase system memory
 ```bash
 cargo run --release -- --sizes 1000,10000

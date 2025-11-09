@@ -45,7 +45,7 @@ echo ""
 
 # Test 3: Test each operation individually
 echo -e "${BLUE}[4/6]${NC} Testing individual operations..."
-for op in ingestion indexing pip knn distance; do
+for op in ingestion indexing pip distance; do
     echo -n "  Testing $op... "
     ./target/release/spatio-bench --sizes 150 --runs 1 --warmup 0 --operations $op --output results/test_$op > /dev/null 2>&1
     if [ $? -eq 0 ]; then
@@ -100,21 +100,3 @@ for format in md json csv html; do
         exit 1
     fi
 done
-echo ""
-
-# Show sample results
-echo "════════════════════════════════════════════════════════════════════════════════"
-echo -e "${GREEN}  ALL TESTS PASSED!${NC}"
-echo "════════════════════════════════════════════════════════════════════════════════"
-echo ""
-echo -e "${YELLOW}Sample Results (5000 points, 3 runs):${NC}"
-echo ""
-cat results/comprehensive/benchmark_report.md | grep -A 20 "## Detailed Results" | head -25
-echo ""
-echo "════════════════════════════════════════════════════════════════════════════════"
-echo "Full results available in: results/comprehensive/"
-echo "  • Markdown: benchmark_report.md"
-echo "  • JSON:     benchmark_report.json"
-echo "  • CSV:      benchmark_results.csv"
-echo "  • HTML:     benchmark_report.html"
-echo "════════════════════════════════════════════════════════════════════════════════"

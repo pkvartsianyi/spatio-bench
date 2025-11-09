@@ -59,11 +59,6 @@
                 <strong>Point-in-Polygon</strong><br>
                 <small>{{ dataset_sizes_arrow }}</small>
             </a>
-            <a href="operation_nearest_neighbor.html" class="chart-link">
-                <div class="icon">🎯</div>
-                <strong>Nearest Neighbor</strong><br>
-                <small>{{ dataset_sizes_arrow }}</small>
-            </a>
             <a href="operation_distance_calculation.html" class="chart-link">
                 <div class="icon">📏</div>
                 <strong>Distance Calculation</strong><br>

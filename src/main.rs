@@ -31,10 +31,6 @@ struct Args {
     #[arg(short = 'w', long, default_value = "1")]
     warmup: usize,
 
-    /// K value for K-nearest neighbor queries
-    #[arg(short = 'k', long, default_value = "10")]
-    knn_k: usize,
-
     /// Output directory for results
     #[arg(short = 'o', long, default_value = "results")]
     output: PathBuf,
@@ -47,7 +43,7 @@ struct Args {
     #[arg(long, value_delimiter = ',')]
     systems: Option<Vec<String>>,
 
-    /// Operations to benchmark (comma-separated: ingestion,indexing,pip,knn,distance)
+    /// Operations to benchmark (comma-separated: ingestion,indexing,pip,distance)
     #[arg(long, value_delimiter = ',')]
     operations: Option<Vec<String>>,
 
@@ -77,7 +73,6 @@ async fn main() -> Result<()> {
         dataset_sizes: args.sizes.clone(),
         num_runs: args.runs,
         warmup_runs: args.warmup,
-        knn_k: args.knn_k,
         output_dir: args.output.to_string_lossy().to_string(),
         measure_energy: args.energy,
         systems,
@@ -105,7 +100,6 @@ async fn main() -> Result<()> {
         dataset_sizes: runner.config().dataset_sizes.clone(),
         num_runs: runner.config().num_runs,
         warmup_runs: runner.config().warmup_runs,
-        knn_k: runner.config().knn_k,
         systems_tested: runner
             .config()
             .systems
@@ -143,7 +137,6 @@ fn print_config(config: &BenchmarkConfig) {
     println!("  • Dataset Sizes: {:?}", config.dataset_sizes);
     println!("  • Runs per benchmark: {}", config.num_runs);
     println!("  • Warmup runs: {}", config.warmup_runs);
-    println!("  • KNN K value: {}", config.knn_k);
     println!("  • Output directory: {}", config.output_dir);
     println!(
         "  • Energy measurement: {}",

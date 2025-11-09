@@ -73,39 +73,6 @@ impl GeoSystem for SpatioSystem {
         Ok((count, duration))
     }
 
-    fn knn_query(&self, center: &Point<f64>, k: usize) -> Result<(Vec<Point<f64>>, Duration)> {
-        let (result, duration) = measure_time(|| -> Result<Vec<Point<f64>>> {
-            let spatio_center = spatio::Point::new(center.x(), center.y());
-
-            // Use Haversine distance metric (geodesic distance - accounts for Earth's curvature)
-            // This is more accurate than Euclidean for geospatial data, measuring true distance
-            // on Earth's surface in meters. Spatio natively supports this metric.
-            let max_radius = 1_000_000.0; // Maximum search radius in meters
-            let results = self
-                .db
-                .knn(
-                    &self.namespace,
-                    &spatio_center,
-                    k,
-                    max_radius,
-                    spatio::DistanceMetric::Haversine,
-                )
-                .context("Failed to execute KNN query")?;
-
-            // Convert results back to geo_types::Point
-            // Spatio returns (Point, Bytes, f64) tuples
-            let points: Vec<Point<f64>> = results
-                .into_iter()
-                .map(|(point, _data, _distance)| Point::new(point.x(), point.y()))
-                .collect();
-
-            Ok(points)
-        });
-
-        let points = result?;
-        Ok((points, duration))
-    }
-
     fn distance_calculation(
         &self,
         point_pairs: &[(Point<f64>, Point<f64>)],
@@ -165,9 +132,7 @@ impl GeoSystem for SpatioSystem {
             OperationType::PointInPolygon => {
                 Some("Uses query_within_polygon() with coordinate array".to_string())
             }
-            OperationType::NearestNeighbor => {
-                Some("Uses knn() with Haversine distance metric and max radius".to_string())
-            }
+
             OperationType::DistanceCalculation => {
                 Some("Uses distance_between() with Haversine metric".to_string())
             }

@@ -33,10 +33,6 @@ pub trait GeoSystem {
     /// Returns the number of points found within the polygon
     fn point_in_polygon_query(&self, polygon: &Polygon<f64>) -> Result<(usize, Duration)>;
 
-    /// Execute a K-nearest neighbor query
-    /// Returns K nearest points to the given center
-    fn knn_query(&self, center: &Point<f64>, k: usize) -> Result<(Vec<Point<f64>>, Duration)>;
-
     /// Execute batch distance calculations between point pairs
     /// Returns the number of distances calculated
     fn distance_calculation(

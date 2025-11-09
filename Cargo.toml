@@ -59,6 +59,9 @@ csv = "1.3"
 # HTTP server for visualizations
 tiny_http = "0.12"
 
+# Template engine
+tera = "1.19"
+
 # Progress bars
 indicatif = "0.17"
 

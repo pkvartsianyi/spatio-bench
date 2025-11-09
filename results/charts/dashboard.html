@@ -1,204 +1,236 @@
-<!doctype html>
+<!DOCTYPE html>
 <html>
-    <head>
-        <meta charset="utf-8" />
-        <title>Spatio-Bench Dashboard</title>
-        <style>
-            body {
-                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-                margin: 0;
-                padding: 20px;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: #333;
-            }
-            .container {
-                max-width: 1400px;
-                margin: 0 auto;
-                background: white;
-                border-radius: 10px;
-                padding: 30px;
-                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-            }
-            h1 {
-                text-align: center;
-                color: #667eea;
-                margin-bottom: 10px;
-            }
-            .subtitle {
-                text-align: center;
-                color: #666;
-                margin-bottom: 40px;
-            }
-            .grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-                gap: 20px;
-                margin-bottom: 40px;
-            }
-            .card {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                border-radius: 8px;
-                padding: 20px;
-                color: white;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            }
-            .card h3 {
-                margin-top: 0;
-                font-size: 16px;
-                opacity: 0.9;
-            }
-            .card .value {
-                font-size: 32px;
-                font-weight: bold;
-                margin: 10px 0;
-            }
-            .card .label {
-                font-size: 14px;
-                opacity: 0.8;
-            }
-            .chart-links {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-                gap: 15px;
-                margin-top: 30px;
-            }
-            .chart-link {
-                display: block;
-                padding: 20px;
-                background: #f8f9fa;
-                border-radius: 8px;
-                text-decoration: none;
-                color: #667eea;
-                text-align: center;
-                transition: all 0.3s;
-                border: 2px solid #e0e0e0;
-            }
-            .chart-link:hover {
-                background: #667eea;
-                color: white;
-                transform: translateY(-2px);
-                box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-            }
-            .icon {
-                font-size: 32px;
-                margin-bottom: 10px;
-            }
-            .winner {
-                background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-            }
-            .footer {
-                text-align: center;
-                margin-top: 40px;
-                padding-top: 20px;
-                border-top: 1px solid #e0e0e0;
-                color: #666;
-            }
-            .refresh-note {
-                background: #fff3cd;
-                border: 1px solid #ffc107;
-                border-radius: 4px;
-                padding: 15px;
-                margin-bottom: 20px;
-                text-align: center;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
-            <p class="subtitle">
-                Comprehensive Geospatial Database Benchmarking Results
-            </p>
+<head>
+    <meta charset="utf-8">
+    <title>Spatio-Bench Dashboard</title>
+    <style>
+        body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #333;
+}
 
-            <div class="grid">
-                <div class="card winner">
-                    <h3>🏆 Overall Winner</h3>
-                    <div class="value">SpatiaLite</div>
-                    <div class="label">Best Average Performance</div>
-                </div>
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 10px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
 
-                <div class="card">
-                    <h3>⚡ Fastest Ingestion</h3>
-                    <div class="value">SpatiaLite</div>
-                    <div class="label">48.55 ops/s</div>
-                </div>
+h1 {
+    text-align: center;
+    color: #667eea;
+    margin-bottom: 10px;
+}
 
-                <div class="card">
-                    <h3>🎯 Best Query Performance</h3>
-                    <div class="value">Spatio</div>
-                    <div class="label">296.28 ops/s avg</div>
-                </div>
+.subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 40px;
+}
 
-                <div class="card">
-                    <h3>💾 Lowest Memory</h3>
-                    <div class="value">SurrealDB</div>
-                    <div class="label">200.3 MB avg</div>
-                </div>
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px;
+    padding: 20px;
+    color: white;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card h3 {
+    margin-top: 0;
+    font-size: 16px;
+    opacity: 0.9;
+}
+
+.card .value {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.card .label {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.chart-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.chart-link {
+    display: block;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #667eea;
+    text-align: center;
+    transition: all 0.3s;
+    border: 2px solid #e0e0e0;
+}
+
+.chart-link:hover {
+    background: #667eea;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+.winner {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+    color: #666;
+}
+
+.refresh-note {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    padding: 15px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #667eea;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+#chart {
+    width: 100%;
+    height: 600px;
+}
+
+.loading {
+    text-align: center;
+    padding: 100px;
+    color: #666;
+}
+
+.error {
+    text-align: center;
+    padding: 100px;
+    color: #d32f2f;
+}
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
+        <p class="subtitle">Comprehensive Geospatial Database Benchmarking Results</p>
+
+        <div class="grid">
+            <div class="card winner">
+                <h3>🏆 Overall Winner</h3>
+                <div class="value">SpatiaLite</div>
+                <div class="label">Best Average Performance</div>
             </div>
 
-            <h2 style="text-align: center; color: #667eea; margin-top: 40px">
-                📊 Performance by Operation
-            </h2>
-            <p style="text-align: center; color: #666; margin-bottom: 30px">
-                Click any operation to see how all three systems scale across
-                10K, 100K, and 1M datasets
-            </p>
-
-            <div class="chart-links">
-                <a href="operation_data_ingestion.html" class="chart-link">
-                    <div class="icon">📥</div>
-                    <strong>Data Ingestion</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-                <a href="operation_spatial_indexing.html" class="chart-link">
-                    <div class="icon">🗂️</div>
-                    <strong>Spatial Indexing</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-                <a href="operation_point_in_polygon.html" class="chart-link">
-                    <div class="icon">📍</div>
-                    <strong>Point-in-Polygon</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-                <a href="operation_nearest_neighbor.html" class="chart-link">
-                    <div class="icon">🎯</div>
-                    <strong>Nearest Neighbor</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-                <a
-                    href="operation_distance_calculation.html"
-                    class="chart-link"
-                >
-                    <div class="icon">📏</div>
-                    <strong>Distance Calculation</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
+            <div class="card">
+                <h3>⚡ Fastest Ingestion</h3>
+                <div class="value">SpatiaLite</div>
+                <div class="label">45.01 ops/s</div>
             </div>
 
-            <div class="footer">
-                <p>
-                    Generated from benchmark results • Dataset sizes: 10K, 100K,
-                    1M records
-                </p>
-                <p>Systems tested: Spatio, SpatiaLite, SurrealDB</p>
-                <p style="margin-top: 20px; font-size: 12px">
-                    Data loaded from: <code>data.json</code> | Last updated:
-                    <span id="lastUpdated">Loading...</span>
-                </p>
+            <div class="card">
+                <h3>🎯 Best Query Performance</h3>
+                <div class="value">SpatiaLite</div>
+                <div class="label">300.50 ops/s avg</div>
+            </div>
+
+            <div class="card">
+                <h3>💾 Lowest Memory</h3>
+                <div class="value">SpatiaLite</div>
+                <div class="label">95.2 MB avg</div>
             </div>
         </div>
 
-        <script>
-            fetch("data.json")
-                .then((response) => response.json())
-                .then((data) => {
-                    const now = new Date().toLocaleString();
-                    document.getElementById("lastUpdated").textContent = now;
-                })
-                .catch((error) => {
-                    document.getElementById("lastUpdated").textContent =
-                        "Error loading data";
-                });
-        </script>
-    </body>
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Performance by Operation</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Click any operation to see how all systems scale across 10K, 100K, 1M datasets
+        </p>
+
+        <div class="chart-links">
+            <a href="operation_data_ingestion.html" class="chart-link">
+                <div class="icon">📥</div>
+                <strong>Data Ingestion</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+            <a href="operation_spatial_indexing.html" class="chart-link">
+                <div class="icon">🗂️</div>
+                <strong>Spatial Indexing</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+            <a href="operation_point_in_polygon.html" class="chart-link">
+                <div class="icon">📍</div>
+                <strong>Point-in-Polygon</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+            <a href="operation_nearest_neighbor.html" class="chart-link">
+                <div class="icon">🎯</div>
+                <strong>Nearest Neighbor</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+            <a href="operation_distance_calculation.html" class="chart-link">
+                <div class="icon">📏</div>
+                <strong>Distance Calculation</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+        </div>
+
+        <div class="footer">
+            <p>Generated from benchmark results • Dataset sizes: 10K, 100K, 1M records</p>
+            <p>Systems tested: SpatiaLite, Spatio, SurrealDB</p>
+            <p style="margin-top: 20px; font-size: 12px;">
+                Data loaded from: <code>data.json</code> | Last updated: <span id="lastUpdated">Loading...</span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Load timestamp from data.json
+        fetch('data.json')
+            .then(response => response.json())
+            .then(data => {
+                const now = new Date().toLocaleString();
+                document.getElementById('lastUpdated').textContent = now;
+            })
+            .catch(error => {
+                document.getElementById('lastUpdated').textContent = 'Error loading data';
+            });
+    </script>
+</body>
 </html>

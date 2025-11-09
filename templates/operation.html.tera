@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{{ operation_name }} - Spatio-Bench</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+    <style>
+        {% include "styles.css.tera" %}
+
+        body {
+            background: #f5f5f5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+        <h1>{{ operation_name }}</h1>
+        <p class="subtitle">Performance scalability across {{ dataset_sizes_formatted }} dataset sizes</p>
+        <div id="chart">
+            <div class="loading">Loading chart data...</div>
+        </div>
+    </div>
+
+    <script>
+        // Load data dynamically from data.json
+        fetch('data.json')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to load data.json');
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Filter data for this operation
+                const operationData = data.filter(r => r.Operation === '{{ operation_name }}');
+
+                // Group by system (loaded dynamically from actual benchmark data)
+                const systems = {{ systems_js | safe }};
+                const colors = {'Spatio': '#00D7FF', 'SpatiaLite': '#00FF87', 'SurrealDB': '#FFAF00'};
+                const sizes = {{ dataset_sizes_js | safe }};
+
+                const series = systems.map(system => {
+                    const systemData = sizes.map(size => {
+                        const record = operationData.find(r =>
+                            r.System === system && r['Dataset Size'] === size
+                        );
+                        return record ? record['Throughput (ops/s)'] : 0;
+                    });
+
+                    return {
+                        name: system,
+                        type: 'line',
+                        smooth: true,
+                        data: systemData,
+                        lineStyle: { width: 3 },
+                        itemStyle: { color: colors[system] }
+                    };
+                });
+
+                // Create chart
+                const chartDom = document.getElementById('chart');
+                chartDom.innerHTML = '';
+                const chart = echarts.init(chartDom);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        formatter: function(params) {
+                            let result = params[0].axisValue + '<br/>';
+                            params.forEach(param => {
+                                result += param.marker + ' ' + param.seriesName + ': ' +
+                                         param.value.toFixed(2) + ' ops/s<br/>';
+                            });
+                            return result;
+                        }
+                    },
+                    legend: {
+                        data: systems,
+                        bottom: 20
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '15%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: {{ x_axis_labels_js | safe }},
+                        name: 'Dataset Size'
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: 'Throughput (ops/s)'
+                    },
+                    series: series,
+                    toolbox: {
+                        feature: {
+                            saveAsImage: { title: 'Download' },
+                            dataZoom: { title: { zoom: 'Zoom', back: 'Reset' } }
+                        }
+                    }
+                };
+
+                chart.setOption(option);
+                window.addEventListener('resize', () => chart.resize());
+            })
+            .catch(error => {
+                console.error('Error loading data:', error);
+                document.getElementById('chart').innerHTML =
+                    '<div class="error">⚠️  Error loading chart data.<br><br>' +
+                    'Make sure you\'re viewing this page through a web server.<br>' +
+                    'Run: <code>just serve</code> or <code>cd results/charts && python3 -m http.server 8000</code></div>';
+            });
+    </script>
+</body>
+</html>

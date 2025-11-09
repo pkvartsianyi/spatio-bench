@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Spatio-Bench Dashboard</title>
+    <style>
+        {% include "styles.css.tera" %}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
+        <p class="subtitle">Comprehensive Geospatial Database Benchmarking Results</p>
+
+        <div class="grid">
+            <div class="card winner">
+                <h3>🏆 Overall Winner</h3>
+                <div class="value">{{ winner }}</div>
+                <div class="label">Best Average Performance</div>
+            </div>
+
+            <div class="card">
+                <h3>⚡ Fastest Ingestion</h3>
+                <div class="value">{{ fastest_ingestion }}</div>
+                <div class="label">{{ ingestion_rate }} ops/s</div>
+            </div>
+
+            <div class="card">
+                <h3>🎯 Best Query Performance</h3>
+                <div class="value">{{ best_query }}</div>
+                <div class="label">{{ query_rate }} ops/s avg</div>
+            </div>
+
+            <div class="card">
+                <h3>💾 Lowest Memory</h3>
+                <div class="value">{{ lowest_memory }}</div>
+                <div class="label">{{ memory_avg }} MB avg</div>
+            </div>
+        </div>
+
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Performance by Operation</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Click any operation to see how all systems scale across {{ dataset_sizes_formatted }} datasets
+        </p>
+
+        <div class="chart-links">
+            <a href="operation_data_ingestion.html" class="chart-link">
+                <div class="icon">📥</div>
+                <strong>Data Ingestion</strong><br>
+                <small>{{ dataset_sizes_arrow }}</small>
+            </a>
+            <a href="operation_spatial_indexing.html" class="chart-link">
+                <div class="icon">🗂️</div>
+                <strong>Spatial Indexing</strong><br>
+                <small>{{ dataset_sizes_arrow }}</small>
+            </a>
+            <a href="operation_point_in_polygon.html" class="chart-link">
+                <div class="icon">📍</div>
+                <strong>Point-in-Polygon</strong><br>
+                <small>{{ dataset_sizes_arrow }}</small>
+            </a>
+            <a href="operation_nearest_neighbor.html" class="chart-link">
+                <div class="icon">🎯</div>
+                <strong>Nearest Neighbor</strong><br>
+                <small>{{ dataset_sizes_arrow }}</small>
+            </a>
+            <a href="operation_distance_calculation.html" class="chart-link">
+                <div class="icon">📏</div>
+                <strong>Distance Calculation</strong><br>
+                <small>{{ dataset_sizes_arrow }}</small>
+            </a>
+        </div>
+
+        <div class="footer">
+            <p>Generated from benchmark results • Dataset sizes: {{ dataset_sizes_formatted }} records</p>
+            <p>Systems tested: {{ systems_formatted }}</p>
+            <p style="margin-top: 20px; font-size: 12px;">
+                Data loaded from: <code>data.json</code> | Last updated: <span id="lastUpdated">Loading...</span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Load timestamp from data.json
+        fetch('data.json')
+            .then(response => response.json())
+            .then(data => {
+                const now = new Date().toLocaleString();
+                document.getElementById('lastUpdated').textContent = now;
+            })
+            .catch(error => {
+                document.getElementById('lastUpdated').textContent = 'Error loading data';
+            });
+    </script>
+</body>
+</html>

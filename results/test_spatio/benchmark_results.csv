@@ -1,6 +1,0 @@
-System,Operation,Dataset Size,Throughput (ops/s),Latency (ms),Latency StdDev (ms),Latency P95 (ms),Latency P99 (ms),CPU Avg (%),CPU Peak (%),Memory Avg (MB),Memory Peak (MB)
-Spatio,Data Ingestion,200,227.27,1.17,0.00,1.17,1.17,0.00,0.00,11.39,11.39
-Spatio,Spatial Indexing,200,297.81,0.00,0.00,0.00,0.00,0.00,0.00,12.11,12.11
-Spatio,Point-in-Polygon,200,339.09,0.00,0.00,0.00,0.00,0.00,0.00,12.28,12.28
-Spatio,Nearest Neighbor,200,347.84,0.00,0.00,0.00,0.00,0.00,0.00,12.39,12.39
-Spatio,Distance Calculation,200,300.24,0.00,0.00,0.00,0.00,0.00,0.00,12.39,12.39

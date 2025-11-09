@@ -56,8 +56,8 @@ statrs = "0.17"
 # CSV export
 csv = "1.3"
 
-# Charting and visualization
-charming = "0.3"
+# HTTP server for visualizations
+tiny_http = "0.12"
 
 # Progress bars
 indicatif = "0.17"

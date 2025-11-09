@@ -1,16 +1,11 @@
-use charming::{
-    component::{Axis, Grid, Legend, Title, Toolbox},
-    element::{AxisType, Color, ItemStyle, Label, LineStyle, Tooltip, Trigger},
-    series::{Bar, Line},
-    Chart, HtmlRenderer,
-};
 use csv::ReaderBuilder;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use tiny_http::{Response, Server};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize, Clone)]
 struct BenchmarkResult {
     #[serde(rename = "System")]
     system: String,
@@ -39,6 +34,13 @@ struct BenchmarkResult {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().collect();
+
+    // Check if user wants to start server
+    if args.len() > 1 && args[1] == "serve" {
+        return serve_charts();
+    }
+
     let csv_path = PathBuf::from("results/benchmark_results.csv");
 
     if !csv_path.exists() {
@@ -54,43 +56,105 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let output_dir = PathBuf::from("results/charts");
     fs::create_dir_all(&output_dir)?;
 
-    println!("\n🎨 Generating charts...");
+    println!("🎨 Generating visualization files...");
 
-    // 1. Throughput comparison by operation
-    println!("  → Throughput comparison by operation");
-    generate_throughput_chart(&results, &output_dir)?;
+    // 1. Generate data.json (source for all charts)
+    println!("  → Creating data.json");
+    let data_json = serde_json::to_string_pretty(&results)?;
+    fs::write(output_dir.join("data.json"), data_json)?;
 
-    // 2. Latency comparison
-    println!("  → Latency comparison");
-    generate_latency_chart(&results, &output_dir)?;
+    // 2. Generate HTML files (no embedded data, loads from data.json)
+    println!("  → Generating per-operation charts");
+    generate_per_operation_charts(&output_dir)?;
 
-    // 3. Memory usage comparison
-    println!("  → Memory usage comparison");
-    generate_memory_chart(&results, &output_dir)?;
-
-    // 4. CPU usage comparison
-    println!("  → CPU usage comparison");
-    generate_cpu_chart(&results, &output_dir)?;
-
-    // 5. Scalability analysis
-    println!("  → Scalability analysis");
-    generate_scalability_chart(&results, &output_dir)?;
-
-    // 6. Overall performance dashboard
-    println!("  → Overall performance dashboard");
+    println!("  → Generating dashboard");
     generate_dashboard(&results, &output_dir)?;
 
     println!("\n✅ All charts generated successfully!");
     println!("📂 Output directory: {}", output_dir.display());
-    println!("\n🌐 Open the following files in your browser:");
-    println!("   • results/charts/dashboard.html (recommended)");
-    println!("   • results/charts/throughput.html");
-    println!("   • results/charts/latency.html");
-    println!("   • results/charts/memory.html");
-    println!("   • results/charts/cpu.html");
-    println!("   • results/charts/scalability.html");
+    println!("\n⚠️  IMPORTANT: Charts require a web server to load data dynamically.");
+    println!("\n🌐 To view charts, run:");
+    println!("   just serve");
+    println!("   # or");
+    println!("   ./target/release/visualize serve");
+    println!("\n   Then open: http://localhost:8000/dashboard.html");
 
     Ok(())
+}
+
+fn serve_charts() -> Result<(), Box<dyn std::error::Error>> {
+    let server = Server::http("127.0.0.1:8000").map_err(|e| {
+        format!(
+            "Failed to start server on port 8000: {}. Is another server running?",
+            e
+        )
+    })?;
+
+    println!("🌐 Starting Rust HTTP server...");
+    println!("📂 Serving from: results/charts/");
+    println!("\n✅ Server running at: http://localhost:8000");
+    println!("   Open: http://localhost:8000/dashboard.html");
+    println!("\n   Press Ctrl+C to stop\n");
+
+    let base_path = PathBuf::from("results/charts");
+
+    for request in server.incoming_requests() {
+        let url_path = request.url();
+
+        // Default to dashboard.html
+        let file_path = if url_path == "/" || url_path.is_empty() {
+            base_path.join("dashboard.html")
+        } else {
+            base_path.join(url_path.trim_start_matches('/'))
+        };
+
+        // Security: prevent directory traversal
+        if !file_path.starts_with(&base_path) {
+            let response = Response::from_string("403 Forbidden").with_status_code(403);
+            let _ = request.respond(response);
+            continue;
+        }
+
+        if file_path.exists() && file_path.is_file() {
+            match fs::read(&file_path) {
+                Ok(contents) => {
+                    let content_type = get_content_type(&file_path);
+                    let response = Response::from_data(contents).with_header(
+                        tiny_http::Header::from_bytes(
+                            &b"Content-Type"[..],
+                            content_type.as_bytes(),
+                        )
+                        .unwrap(),
+                    );
+                    let _ = request.respond(response);
+                }
+                Err(_) => {
+                    let response =
+                        Response::from_string("500 Internal Server Error").with_status_code(500);
+                    let _ = request.respond(response);
+                }
+            }
+        } else {
+            let response = Response::from_string("404 Not Found").with_status_code(404);
+            let _ = request.respond(response);
+        }
+    }
+
+    Ok(())
+}
+
+fn get_content_type(path: &Path) -> String {
+    match path.extension().and_then(|s| s.to_str()) {
+        Some("html") => "text/html; charset=utf-8",
+        Some("json") => "application/json",
+        Some("js") => "application/javascript",
+        Some("css") => "text/css",
+        Some("png") => "image/png",
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("svg") => "image/svg+xml",
+        _ => "application/octet-stream",
+    }
+    .to_string()
 }
 
 fn load_results(path: &PathBuf) -> Result<Vec<BenchmarkResult>, Box<dyn std::error::Error>> {
@@ -105,390 +169,183 @@ fn load_results(path: &PathBuf) -> Result<Vec<BenchmarkResult>, Box<dyn std::err
     Ok(results)
 }
 
-fn generate_throughput_chart(
-    results: &[BenchmarkResult],
-    output_dir: &PathBuf,
-) -> Result<(), Box<dyn std::error::Error>> {
+fn generate_per_operation_charts(output_dir: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let operations = vec![
-        "Data Ingestion",
-        "Spatial Indexing",
-        "Point-in-Polygon",
-        "Nearest Neighbor",
-        "Distance Calculation",
+        ("Data Ingestion", "data_ingestion"),
+        ("Spatial Indexing", "spatial_indexing"),
+        ("Point-in-Polygon", "point_in_polygon"),
+        ("Nearest Neighbor", "nearest_neighbor"),
+        ("Distance Calculation", "distance_calculation"),
     ];
 
-    let systems = vec!["Spatio", "SpatiaLite", "SurrealDB"];
-    let colors = vec!["#00D7FF", "#00FF87", "#FFAF00"];
+    for (operation_name, operation_id) in &operations {
+        let html = format!(
+            r#"<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{} - Spatio-Bench</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+    <style>
+        body {{
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }}
+        .container {{
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }}
+        h1 {{
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+        }}
+        .subtitle {{
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }}
+        #chart {{
+            width: 100%;
+            height: 600px;
+        }}
+        .back-link {{
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+        }}
+        .back-link:hover {{
+            text-decoration: underline;
+        }}
+        .loading {{
+            text-align: center;
+            padding: 100px;
+            color: #666;
+        }}
+        .error {{
+            text-align: center;
+            padding: 100px;
+            color: #d32f2f;
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+        <h1>{}</h1>
+        <p class="subtitle">Performance scalability across 10K, 100K, and 1M dataset sizes</p>
+        <div id="chart">
+            <div class="loading">Loading chart data...</div>
+        </div>
+    </div>
 
-    let dataset_size = 10000; // Focus on 10K dataset for clarity
+    <script>
+        // Load data dynamically from data.json
+        fetch('data.json')
+            .then(response => {{
+                if (!response.ok) {{
+                    throw new Error('Failed to load data.json');
+                }}
+                return response.json();
+            }})
+            .then(data => {{
+                // Filter data for this operation
+                const operationData = data.filter(r => r.Operation === '{}');
 
-    let mut series_data: HashMap<String, Vec<f64>> = HashMap::new();
-    for system in &systems {
-        series_data.insert(system.to_string(), Vec::new());
+                // Group by system
+                const systems = ['Spatio', 'SpatiaLite', 'SurrealDB'];
+                const colors = {{'Spatio': '#00D7FF', 'SpatiaLite': '#00FF87', 'SurrealDB': '#FFAF00'}};
+                const sizes = [10000, 100000, 1000000];
+
+                const series = systems.map(system => {{
+                    const systemData = sizes.map(size => {{
+                        const record = operationData.find(r =>
+                            r.System === system && r['Dataset Size'] === size
+                        );
+                        return record ? record['Throughput (ops/s)'] : 0;
+                    }});
+
+                    return {{
+                        name: system,
+                        type: 'line',
+                        smooth: true,
+                        data: systemData,
+                        lineStyle: {{ width: 3 }},
+                        itemStyle: {{ color: colors[system] }}
+                    }};
+                }});
+
+                // Create chart
+                const chartDom = document.getElementById('chart');
+                chartDom.innerHTML = '';
+                const chart = echarts.init(chartDom);
+
+                const option = {{
+                    tooltip: {{
+                        trigger: 'axis',
+                        formatter: function(params) {{
+                            let result = params[0].axisValue + '<br/>';
+                            params.forEach(param => {{
+                                result += param.marker + ' ' + param.seriesName + ': ' +
+                                         param.value.toFixed(2) + ' ops/s<br/>';
+                            }});
+                            return result;
+                        }}
+                    }},
+                    legend: {{
+                        data: systems,
+                        bottom: 20
+                    }},
+                    grid: {{
+                        left: '3%',
+                        right: '4%',
+                        bottom: '15%',
+                        containLabel: true
+                    }},
+                    xAxis: {{
+                        type: 'category',
+                        data: ['10K', '100K', '1M'],
+                        name: 'Dataset Size'
+                    }},
+                    yAxis: {{
+                        type: 'value',
+                        name: 'Throughput (ops/s)'
+                    }},
+                    series: series,
+                    toolbox: {{
+                        feature: {{
+                            saveAsImage: {{ title: 'Download' }},
+                            dataZoom: {{ title: {{ zoom: 'Zoom', back: 'Reset' }} }}
+                        }}
+                    }}
+                }};
+
+                chart.setOption(option);
+                window.addEventListener('resize', () => chart.resize());
+            }})
+            .catch(error => {{
+                console.error('Error loading data:', error);
+                document.getElementById('chart').innerHTML =
+                    '<div class="error">⚠️  Error loading chart data.<br><br>' +
+                    'Make sure you\'re viewing this page through a web server.<br>' +
+                    'Run: <code>just serve</code> or <code>cd results/charts && python3 -m http.server 8000</code></div>';
+            }});
+    </script>
+</body>
+</html>"#,
+            operation_name, operation_name, operation_name
+        );
+
+        let filename = format!("operation_{}.html", operation_id);
+        fs::write(output_dir.join(&filename), html)?;
     }
-
-    for op in &operations {
-        for system in &systems {
-            let throughput = results
-                .iter()
-                .find(|r| {
-                    r.system == *system && r.operation == *op && r.dataset_size == dataset_size
-                })
-                .map(|r| r.throughput)
-                .unwrap_or(0.0);
-            series_data.get_mut(*system).unwrap().push(throughput);
-        }
-    }
-
-    let chart = Chart::new()
-        .title(
-            Title::new()
-                .text("Throughput Comparison by Operation (10K dataset)")
-                .subtext("Higher is better")
-                .left("center"),
-        )
-        .legend(Legend::new().top("bottom"))
-        .tooltip(Tooltip::new().trigger(Trigger::Axis))
-        .toolbox(Toolbox::new().show(true))
-        .grid(
-            Grid::new()
-                .left("3%")
-                .right("4%")
-                .bottom("15%")
-                .contain_label(true),
-        )
-        .x_axis(
-            Axis::new()
-                .type_(AxisType::Category)
-                .data(operations.iter().map(|s| s.to_string()).collect()),
-        )
-        .y_axis(Axis::new().type_(AxisType::Value).name("ops/s"));
-
-    let chart = systems
-        .iter()
-        .zip(colors.iter())
-        .fold(chart, |chart, (system, color)| {
-            chart.series(
-                Bar::new()
-                    .name(*system)
-                    .data(series_data[*system].clone())
-                    .item_style(ItemStyle::new().color(Color::Value(color.to_string())))
-                    .label(Label::new().show(false)),
-            )
-        });
-
-    let mut renderer = HtmlRenderer::new("Throughput Comparison", 1200, 600);
-    renderer
-        .save(&chart, output_dir.join("throughput.html"))
-        .map_err(|e| format!("Failed to save chart: {:?}", e))?;
-
-    Ok(())
-}
-
-fn generate_latency_chart(
-    results: &[BenchmarkResult],
-    output_dir: &PathBuf,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let operations = vec![
-        "Data Ingestion",
-        "Spatial Indexing",
-        "Point-in-Polygon",
-        "Nearest Neighbor",
-        "Distance Calculation",
-    ];
-
-    let systems = vec!["Spatio", "SpatiaLite", "SurrealDB"];
-    let colors = vec!["#00D7FF", "#00FF87", "#FFAF00"];
-
-    let dataset_size = 10000;
-
-    let mut series_data: HashMap<String, Vec<f64>> = HashMap::new();
-    for system in &systems {
-        series_data.insert(system.to_string(), Vec::new());
-    }
-
-    for op in &operations {
-        for system in &systems {
-            let latency = results
-                .iter()
-                .find(|r| {
-                    r.system == *system && r.operation == *op && r.dataset_size == dataset_size
-                })
-                .map(|r| r.latency)
-                .unwrap_or(0.0);
-            series_data.get_mut(*system).unwrap().push(latency);
-        }
-    }
-
-    let chart = Chart::new()
-        .title(
-            Title::new()
-                .text("Latency Comparison by Operation (10K dataset)")
-                .subtext("Lower is better")
-                .left("center"),
-        )
-        .legend(Legend::new().top("bottom"))
-        .tooltip(Tooltip::new().trigger(Trigger::Axis))
-        .toolbox(Toolbox::new().show(true))
-        .grid(
-            Grid::new()
-                .left("3%")
-                .right("4%")
-                .bottom("15%")
-                .contain_label(true),
-        )
-        .x_axis(
-            Axis::new()
-                .type_(AxisType::Category)
-                .data(operations.iter().map(|s| s.to_string()).collect()),
-        )
-        .y_axis(Axis::new().type_(AxisType::Value).name("ms"));
-
-    let chart = systems
-        .iter()
-        .zip(colors.iter())
-        .fold(chart, |chart, (system, color)| {
-            chart.series(
-                Bar::new()
-                    .name(*system)
-                    .data(series_data[*system].clone())
-                    .item_style(ItemStyle::new().color(Color::Value(color.to_string())))
-                    .label(Label::new().show(false)),
-            )
-        });
-
-    let mut renderer = HtmlRenderer::new("Latency Comparison", 1200, 600);
-    renderer
-        .save(&chart, output_dir.join("latency.html"))
-        .map_err(|e| format!("Failed to save chart: {:?}", e))?;
-
-    Ok(())
-}
-
-fn generate_memory_chart(
-    results: &[BenchmarkResult],
-    output_dir: &PathBuf,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let dataset_sizes = vec![10000, 100000, 1000000];
-    let systems = vec!["Spatio", "SpatiaLite", "SurrealDB"];
-    let colors = vec!["#00D7FF", "#00FF87", "#FFAF00"];
-
-    let operation = "Data Ingestion";
-
-    let mut series_data: HashMap<String, Vec<f64>> = HashMap::new();
-    for system in &systems {
-        series_data.insert(system.to_string(), Vec::new());
-    }
-
-    for size in &dataset_sizes {
-        for system in &systems {
-            let memory = results
-                .iter()
-                .find(|r| {
-                    r.system == *system && r.operation == operation && r.dataset_size == *size
-                })
-                .map(|r| r.memory_avg)
-                .unwrap_or(0.0);
-            series_data.get_mut(*system).unwrap().push(memory);
-        }
-    }
-
-    let chart = Chart::new()
-        .title(
-            Title::new()
-                .text("Memory Usage by Dataset Size (Data Ingestion)")
-                .subtext("Lower is better")
-                .left("center"),
-        )
-        .legend(Legend::new().top("bottom"))
-        .tooltip(Tooltip::new().trigger(Trigger::Axis))
-        .toolbox(Toolbox::new().show(true))
-        .grid(
-            Grid::new()
-                .left("3%")
-                .right("4%")
-                .bottom("15%")
-                .contain_label(true),
-        )
-        .x_axis(Axis::new().type_(AxisType::Category).data(vec![
-            "10K".to_string(),
-            "100K".to_string(),
-            "1M".to_string(),
-        ]))
-        .y_axis(Axis::new().type_(AxisType::Value).name("MB"));
-
-    let chart = systems
-        .iter()
-        .zip(colors.iter())
-        .fold(chart, |chart, (system, color)| {
-            chart.series(
-                Line::new()
-                    .name(*system)
-                    .data(series_data[*system].clone())
-                    .item_style(ItemStyle::new().color(Color::Value(color.to_string())))
-                    .line_style(LineStyle::new().width(3))
-                    .smooth(true),
-            )
-        });
-
-    let mut renderer = HtmlRenderer::new("Memory Usage", 1200, 600);
-    renderer
-        .save(&chart, output_dir.join("memory.html"))
-        .map_err(|e| format!("Failed to save chart: {:?}", e))?;
-
-    Ok(())
-}
-
-fn generate_cpu_chart(
-    results: &[BenchmarkResult],
-    output_dir: &PathBuf,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let operations = vec![
-        "Data Ingestion",
-        "Spatial Indexing",
-        "Point-in-Polygon",
-        "Nearest Neighbor",
-        "Distance Calculation",
-    ];
-
-    let systems = vec!["Spatio", "SpatiaLite", "SurrealDB"];
-    let colors = vec!["#00D7FF", "#00FF87", "#FFAF00"];
-
-    let dataset_size = 10000;
-
-    let mut series_data: HashMap<String, Vec<f64>> = HashMap::new();
-    for system in &systems {
-        series_data.insert(system.to_string(), Vec::new());
-    }
-
-    for op in &operations {
-        for system in &systems {
-            let cpu = results
-                .iter()
-                .find(|r| {
-                    r.system == *system && r.operation == *op && r.dataset_size == dataset_size
-                })
-                .map(|r| r.cpu_avg)
-                .unwrap_or(0.0);
-            series_data.get_mut(*system).unwrap().push(cpu);
-        }
-    }
-
-    let chart = Chart::new()
-        .title(
-            Title::new()
-                .text("CPU Usage by Operation (10K dataset)")
-                .subtext("Lower is better for efficiency")
-                .left("center"),
-        )
-        .legend(Legend::new().top("bottom"))
-        .tooltip(Tooltip::new().trigger(Trigger::Axis))
-        .toolbox(Toolbox::new().show(true))
-        .grid(
-            Grid::new()
-                .left("3%")
-                .right("4%")
-                .bottom("15%")
-                .contain_label(true),
-        )
-        .x_axis(
-            Axis::new()
-                .type_(AxisType::Category)
-                .data(operations.iter().map(|s| s.to_string()).collect()),
-        )
-        .y_axis(Axis::new().type_(AxisType::Value).name("%"));
-
-    let chart = systems
-        .iter()
-        .zip(colors.iter())
-        .fold(chart, |chart, (system, color)| {
-            chart.series(
-                Bar::new()
-                    .name(*system)
-                    .data(series_data[*system].clone())
-                    .item_style(ItemStyle::new().color(Color::Value(color.to_string())))
-                    .label(Label::new().show(false)),
-            )
-        });
-
-    let mut renderer = HtmlRenderer::new("CPU Usage", 1200, 600);
-    renderer
-        .save(&chart, output_dir.join("cpu.html"))
-        .map_err(|e| format!("Failed to save chart: {:?}", e))?;
-
-    Ok(())
-}
-
-fn generate_scalability_chart(
-    results: &[BenchmarkResult],
-    output_dir: &PathBuf,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let dataset_sizes = vec![10000, 100000, 1000000];
-    let systems = vec!["Spatio", "SpatiaLite", "SurrealDB"];
-    let colors = vec!["#00D7FF", "#00FF87", "#FFAF00"];
-
-    let operation = "Data Ingestion";
-
-    let mut series_data: HashMap<String, Vec<f64>> = HashMap::new();
-    for system in &systems {
-        series_data.insert(system.to_string(), Vec::new());
-    }
-
-    for size in &dataset_sizes {
-        for system in &systems {
-            let throughput = results
-                .iter()
-                .find(|r| {
-                    r.system == *system && r.operation == operation && r.dataset_size == *size
-                })
-                .map(|r| r.throughput)
-                .unwrap_or(0.0);
-            series_data.get_mut(*system).unwrap().push(throughput);
-        }
-    }
-
-    let chart = Chart::new()
-        .title(
-            Title::new()
-                .text("Ingestion Scalability: Throughput vs Dataset Size")
-                .subtext("How systems scale with data volume")
-                .left("center"),
-        )
-        .legend(Legend::new().top("bottom"))
-        .tooltip(Tooltip::new().trigger(Trigger::Axis))
-        .toolbox(Toolbox::new().show(true))
-        .grid(
-            Grid::new()
-                .left("3%")
-                .right("4%")
-                .bottom("15%")
-                .contain_label(true),
-        )
-        .x_axis(Axis::new().type_(AxisType::Category).data(vec![
-            "10K".to_string(),
-            "100K".to_string(),
-            "1M".to_string(),
-        ]))
-        .y_axis(Axis::new().type_(AxisType::Value).name("ops/s"));
-
-    let chart = systems
-        .iter()
-        .zip(colors.iter())
-        .fold(chart, |chart, (system, color)| {
-            chart.series(
-                Line::new()
-                    .name(*system)
-                    .data(series_data[*system].clone())
-                    .item_style(ItemStyle::new().color(Color::Value(color.to_string())))
-                    .line_style(LineStyle::new().width(3))
-                    .smooth(true),
-            )
-        });
-
-    let mut renderer = HtmlRenderer::new("Scalability Analysis", 1200, 600);
-    renderer
-        .save(&chart, output_dir.join("scalability.html"))
-        .map_err(|e| format!("Failed to save chart: {:?}", e))?;
 
     Ok(())
 }
@@ -593,12 +450,25 @@ fn generate_dashboard(
             border-top: 1px solid #e0e0e0;
             color: #666;
         }}
+        .refresh-note {{
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }}
     </style>
 </head>
 <body>
     <div class="container">
         <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
         <p class="subtitle">Comprehensive Geospatial Database Benchmarking Results</p>
+
+        <div class="refresh-note">
+            ℹ️ This dashboard loads data dynamically from <code>data.json</code><br>
+            After running new benchmarks, run <code>just visualize</code> to update data.json
+        </div>
 
         <div class="grid">
             <div class="card winner">
@@ -626,45 +496,60 @@ fn generate_dashboard(
             </div>
         </div>
 
-        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Detailed Charts</h2>
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Performance by Operation</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Click any operation to see how all three systems scale across 10K, 100K, and 1M datasets
+        </p>
 
         <div class="chart-links">
-            <a href="throughput.html" class="chart-link">
-                <div class="icon">⚡</div>
-                <strong>Throughput Analysis</strong><br>
-                <small>Operations per second</small>
+            <a href="operation_data_ingestion.html" class="chart-link">
+                <div class="icon">📥</div>
+                <strong>Data Ingestion</strong><br>
+                <small>10K → 100K → 1M</small>
             </a>
-
-            <a href="latency.html" class="chart-link">
-                <div class="icon">⏱️</div>
-                <strong>Latency Comparison</strong><br>
-                <small>Response times</small>
+            <a href="operation_spatial_indexing.html" class="chart-link">
+                <div class="icon">🗂️</div>
+                <strong>Spatial Indexing</strong><br>
+                <small>10K → 100K → 1M</small>
             </a>
-
-            <a href="memory.html" class="chart-link">
-                <div class="icon">💾</div>
-                <strong>Memory Usage</strong><br>
-                <small>Resource consumption</small>
+            <a href="operation_point_in_polygon.html" class="chart-link">
+                <div class="icon">📍</div>
+                <strong>Point-in-Polygon</strong><br>
+                <small>10K → 100K → 1M</small>
             </a>
-
-            <a href="cpu.html" class="chart-link">
-                <div class="icon">🔥</div>
-                <strong>CPU Usage</strong><br>
-                <small>Processing efficiency</small>
+            <a href="operation_nearest_neighbor.html" class="chart-link">
+                <div class="icon">🎯</div>
+                <strong>Nearest Neighbor</strong><br>
+                <small>10K → 100K → 1M</small>
             </a>
-
-            <a href="scalability.html" class="chart-link">
-                <div class="icon">📈</div>
-                <strong>Scalability Analysis</strong><br>
-                <small>Performance vs size</small>
+            <a href="operation_distance_calculation.html" class="chart-link">
+                <div class="icon">📏</div>
+                <strong>Distance Calculation</strong><br>
+                <small>10K → 100K → 1M</small>
             </a>
         </div>
 
         <div class="footer">
             <p>Generated from benchmark results • Dataset sizes: 10K, 100K, 1M records</p>
             <p>Systems tested: Spatio, SpatiaLite, SurrealDB</p>
+            <p style="margin-top: 20px; font-size: 12px;">
+                Data loaded from: <code>data.json</code> | Last updated: <span id="lastUpdated">Loading...</span>
+            </p>
         </div>
     </div>
+
+    <script>
+        // Load timestamp from data.json
+        fetch('data.json')
+            .then(response => response.json())
+            .then(data => {{
+                const now = new Date().toLocaleString();
+                document.getElementById('lastUpdated').textContent = now;
+            }})
+            .catch(error => {{
+                document.getElementById('lastUpdated').textContent = 'Error loading data';
+            }});
+    </script>
 </body>
 </html>"#,
         winner = find_overall_winner(results),

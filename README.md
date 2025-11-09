@@ -72,7 +72,65 @@ This runs benchmarks with default settings:
 - All systems (Spatio, SpatiaLite, SurrealDB)
 - Results saved to `./results/`
 
-## 🛠️ Usage
+## 🎯 Using Justfile (Recommended)
+
+This project includes a `justfile` for simplified workflow management. Install [just](https://github.com/casey/just) if you haven't already:
+
+```bash
+# macOS
+brew install just
+
+# Linux
+cargo install just
+
+# Or see: https://github.com/casey/just#installation
+```
+
+### Common Commands
+
+```bash
+# Show all available commands
+just --list
+
+# Run quick benchmark and visualize (recommended for testing)
+just quick
+
+# Run full benchmark and visualize
+just bench-viz
+
+# Run standard benchmark only
+just bench
+
+# Generate visualizations from existing results
+just visualize
+
+# View results in terminal
+just results
+
+# Open dashboard in browser
+just dashboard
+
+# Clean results
+just clean-results
+```
+
+### Advanced Usage
+
+```bash
+# Custom dataset sizes
+just bench-custom "5000,25000,50000" 10
+
+# Run specific operation
+just bench-operation "ingestion"
+
+# Run specific system
+just bench-system "spatio"
+
+# Run all checks (format, lint, test)
+just check
+```
+
+## 🛠️ Manual Usage
 
 ### Command Line Options
 
@@ -168,6 +226,49 @@ Tabular data for spreadsheet analysis.
 
 ### 4. HTML (`benchmark_report.html`)
 Styled web page with visualizations.
+
+## 📊 Interactive Visualizations
+
+The benchmark suite includes a visualization tool using [charming](https://github.com/yuankunzhang/charming) (Rust ECharts wrapper) to generate interactive charts.
+
+### Generate Charts
+
+```bash
+# Using justfile (recommended)
+just visualize
+
+# Or manually
+cargo run --release --bin visualize
+```
+
+### Generated Charts
+
+All charts are saved to `results/charts/` and include:
+
+- **Dashboard** (`dashboard.html`) - Main overview with key metrics and navigation
+- **Per-Operation Charts** - Individual scalability analysis for each operation:
+  - `operation_data_ingestion.html` - Ingestion performance across dataset sizes
+  - `operation_spatial_indexing.html` - Index building scalability
+  - `operation_point_in_polygon.html` - PIP query performance
+  - `operation_nearest_neighbor.html` - KNN query performance
+  - `operation_distance_calculation.html` - Distance calculation scalability
+
+### Features
+
+- **Interactive** - Hover for details, zoom, pan, download as images
+- **Scalability Views** - See how each system performs from 10K → 100K → 1M records
+- **Color-Coded** - Spatio (cyan), SpatiaLite (green), SurrealDB (orange)
+- **ECharts-Powered** - Professional, publication-ready visualizations
+
+### Quick Access
+
+```bash
+# Open dashboard directly
+just dashboard
+
+# Or manually
+open results/charts/dashboard.html
+```
 
 ## 🔍 Example Output
 

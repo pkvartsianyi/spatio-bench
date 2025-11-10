@@ -5,6 +5,180 @@
     <title>Spatio-Bench Dashboard</title>
     <style>
         {% include "styles.css.tera" %}
+
+        .dataset-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .dataset-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .dataset-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .dataset-size-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .mini-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .mini-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .mini-card.winner {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+        }
+
+        .mini-card h4 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .mini-card .mini-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .mini-card.winner .mini-value {
+            color: #8B4513;
+        }
+
+        .mini-card .mini-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .results-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .results-table th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .results-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .results-table tbody tr:hover {
+            background: #f5f7fa;
+        }
+
+        .results-table .operation-cell {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .results-table .system-cell {
+            font-weight: 500;
+        }
+
+        .results-table .highlight-best {
+            background: #fffacd;
+            font-weight: bold;
+        }
+
+        .metric-good {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .metric-medium {
+            color: #f59e0b;
+        }
+
+        .metric-poor {
+            color: #ef4444;
+        }
+
+        .summary-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .summary-section h2 {
+            margin: 0 0 10px 0;
+        }
+
+        .summary-section p {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+
+        .toggle-section {
+            margin: 15px 0;
+            text-align: right;
+        }
+
+        .toggle-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .toggle-btn:hover {
+            background: #5568d3;
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+
+        .collapsible-content.expanded {
+            max-height: 5000px;
+            transition: max-height 0.5s ease-in;
+        }
     </style>
 </head>
 <body>
@@ -12,33 +186,101 @@
         <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
         <p class="subtitle">Comprehensive Geospatial Database Benchmarking Results</p>
 
-        <div class="grid">
-            <div class="card winner">
-                <h3>🏆 Overall Winner</h3>
-                <div class="value">{{ winner }}</div>
-                <div class="label">Best Average Performance</div>
-            </div>
-
-            <div class="card">
-                <h3>⚡ Fastest Ingestion</h3>
-                <div class="value">{{ fastest_ingestion }}</div>
-                <div class="label">{{ ingestion_rate }} ops/s</div>
-            </div>
-
-            <div class="card">
-                <h3>🎯 Best Query Performance</h3>
-                <div class="value">{{ best_query }}</div>
-                <div class="label">{{ query_rate }} ops/s avg</div>
-            </div>
-
-            <div class="card">
-                <h3>💾 Lowest Memory</h3>
-                <div class="value">{{ lowest_memory }}</div>
-                <div class="label">{{ memory_avg }} MB avg</div>
-            </div>
+        <div class="summary-section">
+            <h2>📊 Benchmark Overview</h2>
+            <p><strong>Dataset Sizes:</strong> {{ dataset_sizes_formatted }} records</p>
+            <p><strong>Systems Tested:</strong> {{ systems_formatted }}</p>
+            <p><strong>Operations:</strong> Data Ingestion, Spatial Indexing, Point-in-Polygon, Distance Calculation</p>
         </div>
 
-        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Performance by Operation</h2>
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">🔍 Detailed Results Per Dataset</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Performance breakdown for each dataset size
+        </p>
+
+        {% for analysis in per_dataset_analyses %}
+        <div class="dataset-section">
+            <div class="dataset-header">
+                <div class="dataset-title">📦 Dataset: {{ analysis.dataset_size_formatted }} Records</div>
+                <div class="dataset-size-badge">{{ analysis.dataset_size }} points</div>
+            </div>
+
+            <div class="mini-grid">
+                <div class="mini-card winner">
+                    <h4>⚡ Fastest Ingestion</h4>
+                    <div class="mini-value">{{ analysis.fastest_ingestion }}</div>
+                    <div class="mini-label">{{ analysis.ingestion_throughput | round(precision=2) }} ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>🗂️ Best Indexing</h4>
+                    <div class="mini-value">{{ analysis.best_indexing }}</div>
+                    <div class="mini-label">{{ analysis.indexing_throughput | round(precision=2) }} ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📍 Best Point-in-Polygon</h4>
+                    <div class="mini-value">{{ analysis.best_pip }}</div>
+                    <div class="mini-label">{{ analysis.pip_throughput | round(precision=2) }} ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📏 Best Distance Calc</h4>
+                    <div class="mini-value">{{ analysis.best_distance }}</div>
+                    <div class="mini-label">{{ analysis.distance_throughput | round(precision=2) }} ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>💾 Lowest Memory</h4>
+                    <div class="mini-value">{{ analysis.lowest_memory }}</div>
+                    <div class="mini-label">{{ analysis.memory_avg | round(precision=1) }} MB avg</div>
+                </div>
+            </div>
+
+            <div class="toggle-section">
+                <button class="toggle-btn" onclick="toggleTable('table-{{ analysis.dataset_size }}')">
+                    📋 Show/Hide Detailed Metrics
+                </button>
+            </div>
+
+            <div id="table-{{ analysis.dataset_size }}" class="collapsible-content">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Operation</th>
+                            <th>System</th>
+                            <th>Throughput<br/>(ops/s)</th>
+                            <th>Latency<br/>(ms)</th>
+                            <th>P95<br/>(ms)</th>
+                            <th>P99<br/>(ms)</th>
+                            <th>CPU Avg<br/>(%)</th>
+                            <th>CPU Peak<br/>(%)</th>
+                            <th>Memory Avg<br/>(MB)</th>
+                            <th>Memory Peak<br/>(MB)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in analysis.operation_results %}
+                        <tr>
+                            <td class="operation-cell">{{ result.operation }}</td>
+                            <td class="system-cell">{{ result.system }}</td>
+                            <td>{{ result.throughput | round(precision=2) }}</td>
+                            <td>{{ result.latency | round(precision=2) }}</td>
+                            <td>{{ result.latency_p95 | round(precision=2) }}</td>
+                            <td>{{ result.latency_p99 | round(precision=2) }}</td>
+                            <td>{{ result.cpu_avg | round(precision=1) }}</td>
+                            <td>{{ result.cpu_peak | round(precision=1) }}</td>
+                            <td>{{ result.memory_avg | round(precision=1) }}</td>
+                            <td>{{ result.memory_peak | round(precision=1) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Performance Trends Across Datasets</h2>
         <p style="text-align: center; color: #666; margin-bottom: 30px;">
             Click any operation to see how all systems scale across {{ dataset_sizes_formatted }} datasets
         </p>
@@ -86,6 +328,24 @@
             .catch(error => {
                 document.getElementById('lastUpdated').textContent = 'Error loading data';
             });
+
+        // Toggle table visibility
+        function toggleTable(tableId) {
+            const element = document.getElementById(tableId);
+            if (element.classList.contains('expanded')) {
+                element.classList.remove('expanded');
+            } else {
+                element.classList.add('expanded');
+            }
+        }
+
+        // Expand first dataset by default
+        window.addEventListener('DOMContentLoaded', (event) => {
+            const firstTable = document.querySelector('.collapsible-content');
+            if (firstTable) {
+                firstTable.classList.add('expanded');
+            }
+        });
     </script>
 </body>
 </html>

@@ -1,243 +1,1080 @@
-<!doctype html>
+<!DOCTYPE html>
 <html>
-    <head>
-        <meta charset="utf-8" />
-        <title>Spatio-Bench Dashboard</title>
-        <style>
-            body {
-                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-                margin: 0;
-                padding: 20px;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: #333;
-            }
+<head>
+    <meta charset="utf-8">
+    <title>Spatio-Bench Dashboard</title>
+    <style>
+        body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #333;
+}
 
-            .container {
-                max-width: 1400px;
-                margin: 0 auto;
-                background: white;
-                border-radius: 10px;
-                padding: 30px;
-                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-            }
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 10px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
 
-            h1 {
-                text-align: center;
-                color: #667eea;
-                margin-bottom: 10px;
-            }
+h1 {
+    text-align: center;
+    color: #667eea;
+    margin-bottom: 10px;
+}
 
-            .subtitle {
-                text-align: center;
-                color: #666;
-                margin-bottom: 40px;
-            }
+.subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 40px;
+}
 
-            .grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-                gap: 20px;
-                margin-bottom: 40px;
-            }
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
 
-            .card {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                border-radius: 8px;
-                padding: 20px;
-                color: white;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            }
+.card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px;
+    padding: 20px;
+    color: white;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
 
-            .card h3 {
-                margin-top: 0;
-                font-size: 16px;
-                opacity: 0.9;
-            }
+.card h3 {
+    margin-top: 0;
+    font-size: 16px;
+    opacity: 0.9;
+}
 
-            .card .value {
-                font-size: 32px;
-                font-weight: bold;
-                margin: 10px 0;
-            }
+.card .value {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 10px 0;
+}
 
-            .card .label {
-                font-size: 14px;
-                opacity: 0.8;
-            }
+.card .label {
+    font-size: 14px;
+    opacity: 0.8;
+}
 
-            .chart-links {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-                gap: 15px;
-                margin-top: 30px;
-            }
+.chart-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-top: 30px;
+}
 
-            .chart-link {
-                display: block;
-                padding: 20px;
-                background: #f8f9fa;
-                border-radius: 8px;
-                text-decoration: none;
-                color: #667eea;
-                text-align: center;
-                transition: all 0.3s;
-                border: 2px solid #e0e0e0;
-            }
+.chart-link {
+    display: block;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #667eea;
+    text-align: center;
+    transition: all 0.3s;
+    border: 2px solid #e0e0e0;
+}
 
-            .chart-link:hover {
-                background: #667eea;
-                color: white;
-                transform: translateY(-2px);
-                box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-            }
+.chart-link:hover {
+    background: #667eea;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
 
-            .icon {
-                font-size: 32px;
-                margin-bottom: 10px;
-            }
+.icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
 
-            .winner {
-                background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-            }
+.winner {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
 
-            .footer {
-                text-align: center;
-                margin-top: 40px;
-                padding-top: 20px;
-                border-top: 1px solid #e0e0e0;
-                color: #666;
-            }
+.footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+    color: #666;
+}
 
-            .refresh-note {
-                background: #fff3cd;
-                border: 1px solid #ffc107;
-                border-radius: 4px;
-                padding: 15px;
-                margin-bottom: 20px;
-                text-align: center;
-            }
+.refresh-note {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    padding: 15px;
+    margin-bottom: 20px;
+    text-align: center;
+}
 
-            .back-link {
-                display: inline-block;
-                margin-bottom: 20px;
-                color: #667eea;
-                text-decoration: none;
-            }
+.back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #667eea;
+    text-decoration: none;
+}
 
-            .back-link:hover {
-                text-decoration: underline;
-            }
+.back-link:hover {
+    text-decoration: underline;
+}
 
-            #chart {
-                width: 100%;
-                height: 600px;
-            }
+#chart {
+    width: 100%;
+    height: 600px;
+}
 
-            .loading {
-                text-align: center;
-                padding: 100px;
-                color: #666;
-            }
+.loading {
+    text-align: center;
+    padding: 100px;
+    color: #666;
+}
 
-            .error {
-                text-align: center;
-                padding: 100px;
-                color: #d32f2f;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
-            <p class="subtitle">
-                Comprehensive Geospatial Database Benchmarking Results
-            </p>
+.error {
+    text-align: center;
+    padding: 100px;
+    color: #d32f2f;
+}
 
-            <div class="grid">
-                <div class="card winner">
-                    <h3>🏆 Overall Winner</h3>
-                    <div class="value">Spatio</div>
-                    <div class="label">Best Average Performance</div>
-                </div>
 
-                <div class="card">
-                    <h3>⚡ Fastest Ingestion</h3>
-                    <div class="value">SpatiaLite</div>
-                    <div class="label">12.85 ops/s</div>
-                </div>
+        .dataset-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
 
-                <div class="card">
-                    <h3>🎯 Best Query Performance</h3>
-                    <div class="value">SpatiaLite</div>
-                    <div class="label">83.25 ops/s avg</div>
-                </div>
+        .dataset-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
 
-                <div class="card">
-                    <h3>💾 Lowest Memory</h3>
-                    <div class="value">SpatiaLite</div>
-                    <div class="label">103.7 MB avg</div>
-                </div>
-            </div>
+        .dataset-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
 
-            <h2 style="text-align: center; color: #667eea; margin-top: 40px">
-                📊 Performance by Operation
-            </h2>
-            <p style="text-align: center; color: #666; margin-bottom: 30px">
-                Click any operation to see how all systems scale across 10K,
-                100K, 1M datasets
-            </p>
+        .dataset-size-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: bold;
+        }
 
-            <div class="chart-links">
-                <a href="operation_data_ingestion.html" class="chart-link">
-                    <div class="icon">📥</div>
-                    <strong>Data Ingestion</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-                <a href="operation_spatial_indexing.html" class="chart-link">
-                    <div class="icon">🗂️</div>
-                    <strong>Spatial Indexing</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-                <a href="operation_point_in_polygon.html" class="chart-link">
-                    <div class="icon">📍</div>
-                    <strong>Point-in-Polygon</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-                <a
-                    href="operation_distance_calculation.html"
-                    class="chart-link"
-                >
-                    <div class="icon">📏</div>
-                    <strong>Distance Calculation</strong><br />
-                    <small>10K → 100K → 1M</small>
-                </a>
-            </div>
+        .mini-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
 
-            <div class="footer">
-                <p>
-                    Generated from benchmark results • Dataset sizes: 10K, 100K,
-                    1M records
-                </p>
-                <p>Systems tested: SpatiaLite, Spatio, SurrealDB</p>
-                <p style="margin-top: 20px; font-size: 12px">
-                    Data loaded from: <code>data.json</code> | Last updated:
-                    <span id="lastUpdated">Loading...</span>
-                </p>
-            </div>
+        .mini-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .mini-card.winner {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+        }
+
+        .mini-card h4 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .mini-card .mini-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .mini-card.winner .mini-value {
+            color: #8B4513;
+        }
+
+        .mini-card .mini-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .results-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .results-table th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .results-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .results-table tbody tr:hover {
+            background: #f5f7fa;
+        }
+
+        .results-table .operation-cell {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .results-table .system-cell {
+            font-weight: 500;
+        }
+
+        .results-table .highlight-best {
+            background: #fffacd;
+            font-weight: bold;
+        }
+
+        .metric-good {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .metric-medium {
+            color: #f59e0b;
+        }
+
+        .metric-poor {
+            color: #ef4444;
+        }
+
+        .summary-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .summary-section h2 {
+            margin: 0 0 10px 0;
+        }
+
+        .summary-section p {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+
+        .toggle-section {
+            margin: 15px 0;
+            text-align: right;
+        }
+
+        .toggle-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .toggle-btn:hover {
+            background: #5568d3;
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+
+        .collapsible-content.expanded {
+            max-height: 5000px;
+            transition: max-height 0.5s ease-in;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
+        <p class="subtitle">Comprehensive Geospatial Database Benchmarking Results</p>
+
+        <div class="summary-section">
+            <h2>📊 Benchmark Overview</h2>
+            <p><strong>Dataset Sizes:</strong> 10K, 100K, 1M records</p>
+            <p><strong>Systems Tested:</strong> SpatiaLite, Spatio, SurrealDB</p>
+            <p><strong>Operations:</strong> Data Ingestion, Spatial Indexing, Point-in-Polygon, Distance Calculation</p>
         </div>
 
-        <script>
-            // Load timestamp from data.json
-            fetch("data.json")
-                .then((response) => response.json())
-                .then((data) => {
-                    const now = new Date().toLocaleString();
-                    document.getElementById("lastUpdated").textContent = now;
-                })
-                .catch((error) => {
-                    document.getElementById("lastUpdated").textContent =
-                        "Error loading data";
-                });
-        </script>
-    </body>
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">🔍 Detailed Results Per Dataset</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Performance breakdown for each dataset size
+        </p>
+
+        
+        <div class="dataset-section">
+            <div class="dataset-header">
+                <div class="dataset-title">📦 Dataset: 10K Records</div>
+                <div class="dataset-size-badge">10000 points</div>
+            </div>
+
+            <div class="mini-grid">
+                <div class="mini-card winner">
+                    <h4>⚡ Fastest Ingestion</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">46.22 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>🗂️ Best Indexing</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">262.21 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📍 Best Point-in-Polygon</h4>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">265.3 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📏 Best Distance Calc</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">267.2 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>💾 Lowest Memory</h4>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">26.4 MB avg</div>
+                </div>
+            </div>
+
+            <div class="toggle-section">
+                <button class="toggle-btn" onclick="toggleTable('table-10000')">
+                    📋 Show/Hide Detailed Metrics
+                </button>
+            </div>
+
+            <div id="table-10000" class="collapsible-content">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Operation</th>
+                            <th>System</th>
+                            <th>Throughput<br/>(ops/s)</th>
+                            <th>Latency<br/>(ms)</th>
+                            <th>P95<br/>(ms)</th>
+                            <th>P99<br/>(ms)</th>
+                            <th>CPU Avg<br/>(%)</th>
+                            <th>CPU Peak<br/>(%)</th>
+                            <th>Memory Avg<br/>(MB)</th>
+                            <th>Memory Peak<br/>(MB)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>46.22</td>
+                            <td>17.43</td>
+                            <td>17.55</td>
+                            <td>17.55</td>
+                            <td>0.4</td>
+                            <td>0.6</td>
+                            <td>28.5</td>
+                            <td>28.6</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>15.47</td>
+                            <td>59.09</td>
+                            <td>59.48</td>
+                            <td>59.48</td>
+                            <td>14.7</td>
+                            <td>35.8</td>
+                            <td>25.8</td>
+                            <td>25.9</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>1.89</td>
+                            <td>453.68</td>
+                            <td>500.57</td>
+                            <td>504.43</td>
+                            <td>91.2</td>
+                            <td>117.4</td>
+                            <td>49.1</td>
+                            <td>49.6</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>267.2</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>28.7</td>
+                            <td>28.7</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>260.35</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>26.9</td>
+                            <td>26.9</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>81.55</td>
+                            <td>4.28</td>
+                            <td>4.79</td>
+                            <td>4.79</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>51.1</td>
+                            <td>51.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>247.39</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.3</td>
+                            <td>0.4</td>
+                            <td>28.7</td>
+                            <td>28.7</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>265.3</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>26.7</td>
+                            <td>26.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>71.23</td>
+                            <td>0.15</td>
+                            <td>0.3</td>
+                            <td>0.33</td>
+                            <td>0.2</td>
+                            <td>0.4</td>
+                            <td>50.8</td>
+                            <td>50.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>262.21</td>
+                            <td>0.05</td>
+                            <td>0.06</td>
+                            <td>0.06</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>28.7</td>
+                            <td>28.7</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>249.16</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>26</td>
+                            <td>26.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>41.35</td>
+                            <td>1.78</td>
+                            <td>6.73</td>
+                            <td>8.05</td>
+                            <td>0.2</td>
+                            <td>0.4</td>
+                            <td>50.2</td>
+                            <td>50.2</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="dataset-section">
+            <div class="dataset-header">
+                <div class="dataset-title">📦 Dataset: 100K Records</div>
+                <div class="dataset-size-badge">100000 points</div>
+            </div>
+
+            <div class="mini-grid">
+                <div class="mini-card winner">
+                    <h4>⚡ Fastest Ingestion</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">4.63 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>🗂️ Best Indexing</h4>
+                    <div class="mini-value">SurrealDB</div>
+                    <div class="mini-label">235.89 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📍 Best Point-in-Polygon</h4>
+                    <div class="mini-value">SurrealDB</div>
+                    <div class="mini-label">222.15 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📏 Best Distance Calc</h4>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">136.35 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>💾 Lowest Memory</h4>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">153.6 MB avg</div>
+                </div>
+            </div>
+
+            <div class="toggle-section">
+                <button class="toggle-btn" onclick="toggleTable('table-100000')">
+                    📋 Show/Hide Detailed Metrics
+                </button>
+            </div>
+
+            <div id="table-100000" class="collapsible-content">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Operation</th>
+                            <th>System</th>
+                            <th>Throughput<br/>(ops/s)</th>
+                            <th>Latency<br/>(ms)</th>
+                            <th>P95<br/>(ms)</th>
+                            <th>P99<br/>(ms)</th>
+                            <th>CPU Avg<br/>(%)</th>
+                            <th>CPU Peak<br/>(%)</th>
+                            <th>Memory Avg<br/>(MB)</th>
+                            <th>Memory Peak<br/>(MB)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>4.63</td>
+                            <td>210.76</td>
+                            <td>242.96</td>
+                            <td>245.19</td>
+                            <td>57.4</td>
+                            <td>91</td>
+                            <td>158</td>
+                            <td>158</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>1.44</td>
+                            <td>675.91</td>
+                            <td>696.25</td>
+                            <td>700.22</td>
+                            <td>81.6</td>
+                            <td>102.5</td>
+                            <td>155.5</td>
+                            <td>162</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>0.22</td>
+                            <td>3951.44</td>
+                            <td>4268.39</td>
+                            <td>4333.96</td>
+                            <td>91.3</td>
+                            <td>115.8</td>
+                            <td>268.8</td>
+                            <td>290.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>124.62</td>
+                            <td>0.01</td>
+                            <td>0.01</td>
+                            <td>0.01</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>158.2</td>
+                            <td>158.2</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>136.35</td>
+                            <td>0.01</td>
+                            <td>0.01</td>
+                            <td>0.01</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>153.2</td>
+                            <td>153.2</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>86.83</td>
+                            <td>6.57</td>
+                            <td>6.67</td>
+                            <td>6.67</td>
+                            <td>0.4</td>
+                            <td>0.6</td>
+                            <td>292.8</td>
+                            <td>292.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>174.01</td>
+                            <td>0.01</td>
+                            <td>0.01</td>
+                            <td>0.01</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>158.1</td>
+                            <td>158.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>167.7</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.4</td>
+                            <td>153.1</td>
+                            <td>153.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>222.15</td>
+                            <td>0.05</td>
+                            <td>0.05</td>
+                            <td>0.05</td>
+                            <td>0.3</td>
+                            <td>0.5</td>
+                            <td>292.8</td>
+                            <td>292.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>204.3</td>
+                            <td>0.1</td>
+                            <td>0.17</td>
+                            <td>0.18</td>
+                            <td>0.2</td>
+                            <td>0.4</td>
+                            <td>158.1</td>
+                            <td>158.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>201.06</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>152.7</td>
+                            <td>152.7</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>235.89</td>
+                            <td>0.07</td>
+                            <td>0.08</td>
+                            <td>0.09</td>
+                            <td>0.3</td>
+                            <td>0.4</td>
+                            <td>292.8</td>
+                            <td>292.8</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="dataset-section">
+            <div class="dataset-header">
+                <div class="dataset-title">📦 Dataset: 1M Records</div>
+                <div class="dataset-size-badge">1000000 points</div>
+            </div>
+
+            <div class="mini-grid">
+                <div class="mini-card winner">
+                    <h4>⚡ Fastest Ingestion</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">0.57 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>🗂️ Best Indexing</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">228.75 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📍 Best Point-in-Polygon</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">254.68 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>📏 Best Distance Calc</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">249.57 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>💾 Lowest Memory</h4>
+                    <div class="mini-value">SurrealDB</div>
+                    <div class="mini-label">483.6 MB avg</div>
+                </div>
+            </div>
+
+            <div class="toggle-section">
+                <button class="toggle-btn" onclick="toggleTable('table-1000000')">
+                    📋 Show/Hide Detailed Metrics
+                </button>
+            </div>
+
+            <div id="table-1000000" class="collapsible-content">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Operation</th>
+                            <th>System</th>
+                            <th>Throughput<br/>(ops/s)</th>
+                            <th>Latency<br/>(ms)</th>
+                            <th>P95<br/>(ms)</th>
+                            <th>P99<br/>(ms)</th>
+                            <th>CPU Avg<br/>(%)</th>
+                            <th>CPU Peak<br/>(%)</th>
+                            <th>Memory Avg<br/>(MB)</th>
+                            <th>Memory Peak<br/>(MB)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>0.57</td>
+                            <td>1737.1</td>
+                            <td>1762.06</td>
+                            <td>1765.9</td>
+                            <td>81.2</td>
+                            <td>102</td>
+                            <td>1303.5</td>
+                            <td>1354.6</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>0.12</td>
+                            <td>7940.95</td>
+                            <td>8719.59</td>
+                            <td>8834.29</td>
+                            <td>77.5</td>
+                            <td>100.4</td>
+                            <td>1305.2</td>
+                            <td>1335.7</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>0.02</td>
+                            <td>42551.47</td>
+                            <td>44943.63</td>
+                            <td>45107.44</td>
+                            <td>90</td>
+                            <td>113.2</td>
+                            <td>1081.9</td>
+                            <td>1083.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>249.57</td>
+                            <td>0.04</td>
+                            <td>0.04</td>
+                            <td>0.04</td>
+                            <td>0.3</td>
+                            <td>0.4</td>
+                            <td>1278.3</td>
+                            <td>1278.3</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>232.05</td>
+                            <td>0.02</td>
+                            <td>0.02</td>
+                            <td>0.02</td>
+                            <td>0.3</td>
+                            <td>0.6</td>
+                            <td>1306</td>
+                            <td>1306</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>33.97</td>
+                            <td>24.2</td>
+                            <td>26.66</td>
+                            <td>27.04</td>
+                            <td>0.8</td>
+                            <td>1.1</td>
+                            <td>388</td>
+                            <td>467.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>254.68</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.3</td>
+                            <td>0.5</td>
+                            <td>1278.3</td>
+                            <td>1278.3</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>221.34</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.3</td>
+                            <td>0.5</td>
+                            <td>1305.7</td>
+                            <td>1305.8</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>171.3</td>
+                            <td>0.05</td>
+                            <td>0.06</td>
+                            <td>0.07</td>
+                            <td>0.3</td>
+                            <td>0.5</td>
+                            <td>244.6</td>
+                            <td>253.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>228.75</td>
+                            <td>0.04</td>
+                            <td>0.05</td>
+                            <td>0.05</td>
+                            <td>0.3</td>
+                            <td>0.5</td>
+                            <td>1278.8</td>
+                            <td>1279.2</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>212.5</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.3</td>
+                            <td>0.7</td>
+                            <td>1305</td>
+                            <td>1305</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Spatial Indexing</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>174.73</td>
+                            <td>0.07</td>
+                            <td>0.09</td>
+                            <td>0.09</td>
+                            <td>0.4</td>
+                            <td>0.5</td>
+                            <td>220</td>
+                            <td>225</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Performance Trends Across Datasets</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Click any operation to see how all systems scale across 10K, 100K, 1M datasets
+        </p>
+
+        <div class="chart-links">
+            <a href="operation_data_ingestion.html" class="chart-link">
+                <div class="icon">📥</div>
+                <strong>Data Ingestion</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+            <a href="operation_spatial_indexing.html" class="chart-link">
+                <div class="icon">🗂️</div>
+                <strong>Spatial Indexing</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+            <a href="operation_point_in_polygon.html" class="chart-link">
+                <div class="icon">📍</div>
+                <strong>Point-in-Polygon</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+            <a href="operation_distance_calculation.html" class="chart-link">
+                <div class="icon">📏</div>
+                <strong>Distance Calculation</strong><br>
+                <small>10K → 100K → 1M</small>
+            </a>
+        </div>
+
+        <div class="footer">
+            <p>Generated from benchmark results • Dataset sizes: 10K, 100K, 1M records</p>
+            <p>Systems tested: SpatiaLite, Spatio, SurrealDB</p>
+            <p style="margin-top: 20px; font-size: 12px;">
+                Data loaded from: <code>data.json</code> | Last updated: <span id="lastUpdated">Loading...</span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Load timestamp from data.json
+        fetch('data.json')
+            .then(response => response.json())
+            .then(data => {
+                const now = new Date().toLocaleString();
+                document.getElementById('lastUpdated').textContent = now;
+            })
+            .catch(error => {
+                document.getElementById('lastUpdated').textContent = 'Error loading data';
+            });
+
+        // Toggle table visibility
+        function toggleTable(tableId) {
+            const element = document.getElementById(tableId);
+            if (element.classList.contains('expanded')) {
+                element.classList.remove('expanded');
+            } else {
+                element.classList.add('expanded');
+            }
+        }
+
+        // Expand first dataset by default
+        window.addEventListener('DOMContentLoaded', (event) => {
+            const firstTable = document.querySelector('.collapsible-content');
+            if (firstTable) {
+                firstTable.classList.add('expanded');
+            }
+        });
+    </script>
+</body>
 </html>

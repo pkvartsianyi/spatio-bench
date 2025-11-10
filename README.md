@@ -28,7 +28,7 @@ The suite tests the following geospatial operations:
 1. **Data Ingestion** - Time and resources to load raw geospatial data
 2. **Spatial Indexing** - Index creation performance (R-tree or equivalent)
 3. **Point-in-Polygon** - Containment queries for complex polygons
-5. **Distance Calculation** - Batch distance computations (Haversine/Geodesic)
+4. **Distance Calculation** - Batch distance computations (Haversine/Geodesic)
 
 ## 🔬 Metrics Collected
 
@@ -227,7 +227,7 @@ Styled web page with visualizations.
 
 ## 📊 Interactive Visualizations
 
-The benchmark suite includes a visualization tool using [charming](https://github.com/yuankunzhang/charming) (Rust ECharts wrapper) to generate interactive charts.
+The benchmark suite includes a visualization tool that generates comprehensive per-dataset results and interactive charts.
 
 ### Generate Charts
 
@@ -243,7 +243,12 @@ cargo run --release --bin visualize
 
 All charts are saved to `results/charts/` and include:
 
-- **Dashboard** (`dashboard.html`) - Main overview with key metrics and navigation
+- **Dashboard** (`dashboard.html`) - Comprehensive per-dataset results with:
+  - **Per-Dataset Sections** - Separate analysis for each dataset size (10K, 100K, 1M, etc.)
+  - **Quick Stats Cards** - Best performers for each operation at each scale
+  - **Detailed Metrics Tables** - Complete performance data (throughput, latency, CPU, memory)
+  - **Winners Per Dataset** - See which system excels at each scale, not just averages
+  
 - **Per-Operation Charts** - Individual scalability analysis for each operation:
   - `operation_data_ingestion.html` - Ingestion performance across dataset sizes
   - `operation_spatial_indexing.html` - Index building scalability
@@ -252,10 +257,19 @@ All charts are saved to `results/charts/` and include:
 
 ### Features
 
+- **Per-Dataset Results** - See comprehensive metrics for each dataset size, not averaged
 - **Interactive** - Hover for details, zoom, pan, download as images
+- **Collapsible Tables** - Expand detailed metrics on demand
 - **Scalability Views** - See how each system performs from 10K → 100K → 1M records
 - **Color-Coded** - Spatio (cyan), SpatiaLite (green), SurrealDB (orange)
 - **ECharts-Powered** - Professional, publication-ready visualizations
+
+### Dashboard Structure
+
+Each dataset size gets its own section showing:
+- 🏆 **Winners**: Best performer for each operation at that scale
+- 📊 **Detailed Table**: All metrics (throughput, latency P95/P99, CPU, memory) for every system/operation
+- 🔍 **Scale-Specific Insights**: Identify systems that excel at specific scales
 
 ### Quick Access
 
@@ -266,6 +280,8 @@ just dashboard
 # Or manually
 open results/charts/dashboard.html
 ```
+
+For detailed documentation on the per-dataset results view, see [docs/PER_DATASET_RESULTS.md](docs/PER_DATASET_RESULTS.md).
 
 ## 🔍 Example Output
 

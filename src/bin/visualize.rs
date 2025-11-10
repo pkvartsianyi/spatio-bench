@@ -34,6 +34,37 @@ struct BenchmarkResult {
     memory_peak: f64,
 }
 
+#[derive(Debug, Serialize, Clone)]
+struct DatasetAnalysis {
+    dataset_size: usize,
+    dataset_size_formatted: String,
+    fastest_ingestion: String,
+    ingestion_throughput: f64,
+    best_indexing: String,
+    indexing_throughput: f64,
+    best_pip: String,
+    pip_throughput: f64,
+    best_distance: String,
+    distance_throughput: f64,
+    lowest_memory: String,
+    memory_avg: f64,
+    operation_results: Vec<OperationResult>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+struct OperationResult {
+    operation: String,
+    system: String,
+    throughput: f64,
+    latency: f64,
+    latency_p95: f64,
+    latency_p99: f64,
+    memory_avg: f64,
+    memory_peak: f64,
+    cpu_avg: f64,
+    cpu_peak: f64,
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
 
@@ -254,6 +285,9 @@ fn generate_dashboard(
     let dataset_sizes_arrow = format_dataset_sizes_arrow(&dataset_sizes);
     let systems_formatted = systems.join(", ");
 
+    // Analyze results per dataset
+    let per_dataset_analyses = analyze_per_dataset(results);
+
     // Create template context
     let mut context = Context::new();
     context.insert("winner", &find_overall_winner(results));
@@ -269,6 +303,8 @@ fn generate_dashboard(
     context.insert("dataset_sizes_formatted", &dataset_sizes_formatted);
     context.insert("dataset_sizes_arrow", &dataset_sizes_arrow);
     context.insert("systems_formatted", &systems_formatted);
+    context.insert("per_dataset_analyses", &per_dataset_analyses);
+    context.insert("systems", &systems);
 
     // Render template
     let html = tera.render("dashboard.html.tera", &context)?;
@@ -455,4 +491,111 @@ fn format_dataset_sizes_arrow(sizes: &[usize]) -> String {
         })
         .collect::<Vec<_>>()
         .join(" → ")
+}
+
+fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
+    let dataset_sizes = get_unique_dataset_sizes(results);
+    let mut analyses = Vec::new();
+
+    for &size in &dataset_sizes {
+        let size_results: Vec<&BenchmarkResult> =
+            results.iter().filter(|r| r.dataset_size == size).collect();
+
+        // Find best performers for each operation
+        let fastest_ingestion = size_results
+            .iter()
+            .filter(|r| r.operation == "Data Ingestion")
+            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
+            .map(|r| (r.system.clone(), r.throughput))
+            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+
+        let best_indexing = size_results
+            .iter()
+            .filter(|r| r.operation == "Spatial Indexing")
+            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
+            .map(|r| (r.system.clone(), r.throughput))
+            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+
+        let best_pip = size_results
+            .iter()
+            .filter(|r| r.operation == "Point-in-Polygon")
+            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
+            .map(|r| (r.system.clone(), r.throughput))
+            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+
+        let best_distance = size_results
+            .iter()
+            .filter(|r| r.operation == "Distance Calculation")
+            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
+            .map(|r| (r.system.clone(), r.throughput))
+            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+
+        // Find lowest memory usage
+        let mut system_memory: HashMap<String, Vec<f64>> = HashMap::new();
+        for result in &size_results {
+            system_memory
+                .entry(result.system.clone())
+                .or_insert_with(Vec::new)
+                .push(result.memory_avg);
+        }
+
+        let lowest_memory = system_memory
+            .iter()
+            .map(|(system, memories)| {
+                let avg = memories.iter().sum::<f64>() / memories.len() as f64;
+                (system.clone(), avg)
+            })
+            .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+
+        // Collect all operation results for this dataset
+        let mut operation_results: Vec<OperationResult> = size_results
+            .iter()
+            .map(|r| OperationResult {
+                operation: r.operation.clone(),
+                system: r.system.clone(),
+                throughput: r.throughput,
+                latency: r.latency,
+                latency_p95: r.latency_p95,
+                latency_p99: r.latency_p99,
+                memory_avg: r.memory_avg,
+                memory_peak: r.memory_peak,
+                cpu_avg: r.cpu_avg,
+                cpu_peak: r.cpu_peak,
+            })
+            .collect();
+
+        // Sort by operation then system for consistent display
+        operation_results.sort_by(|a, b| {
+            a.operation
+                .cmp(&b.operation)
+                .then_with(|| a.system.cmp(&b.system))
+        });
+
+        let dataset_size_formatted = if size >= 1_000_000 {
+            format!("{}M", size / 1_000_000)
+        } else if size >= 1_000 {
+            format!("{}K", size / 1_000)
+        } else {
+            size.to_string()
+        };
+
+        analyses.push(DatasetAnalysis {
+            dataset_size: size,
+            dataset_size_formatted,
+            fastest_ingestion: fastest_ingestion.0,
+            ingestion_throughput: fastest_ingestion.1,
+            best_indexing: best_indexing.0,
+            indexing_throughput: best_indexing.1,
+            best_pip: best_pip.0,
+            pip_throughput: best_pip.1,
+            best_distance: best_distance.0,
+            distance_throughput: best_distance.1,
+            lowest_memory: lowest_memory.0,
+            memory_avg: lowest_memory.1,
+            operation_results,
+        });
+    }
+
+    analyses
 }

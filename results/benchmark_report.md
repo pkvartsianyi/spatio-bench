@@ -1,115 +1,114 @@
 # Geospatial Performance Benchmark Report
 
-Generated: 2025-11-09T23:11:28.244685+00:00
+Generated: 2025-11-10T09:41:30.541173+00:00
 
 ## Configuration
 
 - Dataset Sizes: [10000, 100000, 1000000]
 - Number of Runs: 5
 - Warmup Runs: 1
-- KNN K: 10
 - Systems Tested: Spatio, SpatiaLite, SurrealDB
 
 ## Summary
 
 - Total Benchmarks: 36
-- Total Duration: 637.93s
-- Overall Winner: **Spatio**
+- Total Duration: 330.16s
+- Overall Winner: **SpatiaLite**
 
 ### Winners by Operation
 
-- **Data Ingestion**: SpatiaLite (12.85 throughput)
-- **Point-in-Polygon**: SpatiaLite (266.40 throughput)
-- **Spatial Indexing**: Spatio (285.02 throughput)
-- **Distance Calculation**: SpatiaLite (283.36 throughput)
+- **Data Ingestion**: SpatiaLite (46.22 throughput)
+- **Point-in-Polygon**: Spatio (265.30 throughput)
+- **Spatial Indexing**: SpatiaLite (262.21 throughput)
+- **Distance Calculation**: SpatiaLite (267.20 throughput)
 
 ## Detailed Results
 
 +------------+----------------------+---------+--------------+------------+-------+-----------+
 | System     | Operation            | Size    | Throughput   | Latency    | CPU % | Memory    |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Data Ingestion       | 10000   | 3.82 ops/s   | 242.06ms   | 62.3% | 24.5 MB   |
+| Spatio     | Data Ingestion       | 10000   | 15.47 ops/s  | 59.09ms    | 14.6% | 25.8 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Spatial Indexing     | 10000   | 76.31 ops/s  | 0.00ms     | 0.2%  | 23.0 MB   |
+| Spatio     | Spatial Indexing     | 10000   | 249.16 ops/s | 0.00ms     | 0.2%  | 26.0 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Point-in-Polygon     | 10000   | 61.73 ops/s  | 0.00ms     | 0.2%  | 23.0 MB   |
+| Spatio     | Point-in-Polygon     | 10000   | 265.30 ops/s | 0.00ms     | 0.2%  | 26.7 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Distance Calculation | 10000   | 50.05 ops/s  | 0.01ms     | 0.2%  | 23.1 MB   |
+| Spatio     | Distance Calculation | 10000   | 260.35 ops/s | 0.00ms     | 0.2%  | 26.9 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Data Ingestion       | 10000   | 12.85 ops/s  | 58.09ms    | 0.7%  | 24.8 MB   |
+| SpatiaLite | Data Ingestion       | 10000   | 46.22 ops/s  | 17.43ms    | 0.4%  | 28.5 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Spatial Indexing     | 10000   | 91.66 ops/s  | 0.28ms     | 0.2%  | 24.9 MB   |
+| SpatiaLite | Spatial Indexing     | 10000   | 262.21 ops/s | 0.05ms     | 0.2%  | 28.7 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Point-in-Polygon     | 10000   | 45.26 ops/s  | 0.02ms     | 0.2%  | 25.0 MB   |
+| SpatiaLite | Point-in-Polygon     | 10000   | 247.39 ops/s | 0.00ms     | 0.3%  | 28.7 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Distance Calculation | 10000   | 121.23 ops/s | 0.01ms     | 0.2%  | 25.0 MB   |
+| SpatiaLite | Distance Calculation | 10000   | 267.20 ops/s | 0.00ms     | 0.2%  | 28.7 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Data Ingestion       | 10000   | 0.81 ops/s   | 1024.50ms  | 79.0% | 42.6 MB   |
+| SurrealDB  | Data Ingestion       | 10000   | 1.89 ops/s   | 453.68ms   | 91.2% | 49.1 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Spatial Indexing     | 10000   | 102.50 ops/s | 0.38ms     | 0.2%  | 43.0 MB   |
+| SurrealDB  | Spatial Indexing     | 10000   | 41.35 ops/s  | 1.78ms     | 0.2%  | 50.1 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Point-in-Polygon     | 10000   | 101.01 ops/s | 0.18ms     | 0.2%  | 43.4 MB   |
+| SurrealDB  | Point-in-Polygon     | 10000   | 71.23 ops/s  | 0.15ms     | 0.2%  | 50.8 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Distance Calculation | 10000   | 60.92 ops/s  | 5.58ms     | 0.3%  | 43.7 MB   |
+| SurrealDB  | Distance Calculation | 10000   | 81.55 ops/s  | 4.28ms     | 0.2%  | 51.1 MB   |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Data Ingestion       | 100000  | 1.06 ops/s   | 919.68ms   | 76.0% | 151.4 MB  |
+| Spatio     | Data Ingestion       | 100000  | 1.44 ops/s   | 675.91ms   | 81.5% | 155.5 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Spatial Indexing     | 100000  | 285.02 ops/s | 0.00ms     | 0.2%  | 150.9 MB  |
+| Spatio     | Spatial Indexing     | 100000  | 201.06 ops/s | 0.00ms     | 0.2%  | 152.7 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Point-in-Polygon     | 100000  | 228.58 ops/s | 0.00ms     | 0.2%  | 151.5 MB  |
+| Spatio     | Point-in-Polygon     | 100000  | 167.70 ops/s | 0.00ms     | 0.2%  | 153.1 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Distance Calculation | 100000  | 250.22 ops/s | 0.01ms     | 0.2%  | 151.6 MB  |
+| Spatio     | Distance Calculation | 100000  | 136.35 ops/s | 0.01ms     | 0.2%  | 153.2 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Data Ingestion       | 100000  | 5.44 ops/s   | 179.98ms   | 43.6% | 156.5 MB  |
+| SpatiaLite | Data Ingestion       | 100000  | 4.63 ops/s   | 210.76ms   | 57.4% | 158.0 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Spatial Indexing     | 100000  | 269.50 ops/s | 0.07ms     | 0.2%  | 156.5 MB  |
+| SpatiaLite | Spatial Indexing     | 100000  | 204.30 ops/s | 0.10ms     | 0.2%  | 158.1 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Point-in-Polygon     | 100000  | 266.40 ops/s | 0.00ms     | 0.2%  | 156.7 MB  |
+| SpatiaLite | Point-in-Polygon     | 100000  | 174.01 ops/s | 0.01ms     | 0.2%  | 158.1 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Distance Calculation | 100000  | 283.36 ops/s | 0.01ms     | 0.2%  | 156.7 MB  |
+| SpatiaLite | Distance Calculation | 100000  | 124.62 ops/s | 0.01ms     | 0.2%  | 158.2 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Data Ingestion       | 100000  | 0.17 ops/s   | 5045.38ms  | 85.9% | 142.8 MB  |
+| SurrealDB  | Data Ingestion       | 100000  | 0.22 ops/s   | 3951.44ms  | 91.3% | 268.8 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Spatial Indexing     | 100000  | 247.99 ops/s | 0.08ms     | 0.3%  | 141.7 MB  |
+| SurrealDB  | Spatial Indexing     | 100000  | 235.89 ops/s | 0.07ms     | 0.3%  | 292.8 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Point-in-Polygon     | 100000  | 223.52 ops/s | 0.05ms     | 0.2%  | 141.8 MB  |
+| SurrealDB  | Point-in-Polygon     | 100000  | 222.15 ops/s | 0.05ms     | 0.3%  | 292.8 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Distance Calculation | 100000  | 71.75 ops/s  | 7.69ms     | 0.3%  | 141.9 MB  |
+| SurrealDB  | Distance Calculation | 100000  | 86.83 ops/s  | 6.57ms     | 0.4%  | 292.8 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Data Ingestion       | 1000000 | 0.07 ops/s   | 13434.85ms | 66.5% | 1207.6 MB |
+| Spatio     | Data Ingestion       | 1000000 | 0.12 ops/s   | 7940.95ms  | 77.5% | 1305.2 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Spatial Indexing     | 1000000 | 277.17 ops/s | 0.00ms     | 0.2%  | 1223.9 MB |
+| Spatio     | Spatial Indexing     | 1000000 | 212.50 ops/s | 0.00ms     | 0.3%  | 1305.0 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Point-in-Polygon     | 1000000 | 184.91 ops/s | 0.00ms     | 0.2%  | 1221.4 MB |
+| Spatio     | Point-in-Polygon     | 1000000 | 221.34 ops/s | 0.00ms     | 0.3%  | 1305.7 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| Spatio     | Distance Calculation | 1000000 | 82.48 ops/s  | 0.05ms     | 0.2%  | 1215.6 MB |
+| Spatio     | Distance Calculation | 1000000 | 232.05 ops/s | 0.02ms     | 0.3%  | 1306.0 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Data Ingestion       | 1000000 | 0.33 ops/s   | 3053.61ms  | 66.6% | 270.8 MB  |
+| SpatiaLite | Data Ingestion       | 1000000 | 0.57 ops/s   | 1737.10ms  | 81.1% | 1303.5 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Spatial Indexing     | 1000000 | 29.28 ops/s  | 0.26ms     | 0.2%  | 82.1 MB   |
+| SpatiaLite | Spatial Indexing     | 1000000 | 228.75 ops/s | 0.04ms     | 0.3%  | 1278.8 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Point-in-Polygon     | 1000000 | 20.65 ops/s  | 0.02ms     | 5.3%  | 81.8 MB   |
+| SpatiaLite | Point-in-Polygon     | 1000000 | 254.68 ops/s | 0.00ms     | 0.3%  | 1278.3 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SpatiaLite | Distance Calculation | 1000000 | 47.56 ops/s  | 0.10ms     | 0.2%  | 83.0 MB   |
+| SpatiaLite | Distance Calculation | 1000000 | 249.57 ops/s | 0.04ms     | 0.3%  | 1278.3 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Data Ingestion       | 1000000 | 0.01 ops/s   | 81462.22ms | 71.6% | 930.5 MB  |
+| SurrealDB  | Data Ingestion       | 1000000 | 0.02 ops/s   | 42551.47ms | 90.0% | 1081.8 MB |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Spatial Indexing     | 1000000 | 72.01 ops/s  | 0.57ms     | 0.3%  | 176.6 MB  |
+| SurrealDB  | Spatial Indexing     | 1000000 | 174.73 ops/s | 0.07ms     | 0.4%  | 220.0 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Point-in-Polygon     | 1000000 | 75.14 ops/s  | 0.19ms     | 0.3%  | 183.6 MB  |
+| SurrealDB  | Point-in-Polygon     | 1000000 | 171.30 ops/s | 0.05ms     | 0.3%  | 244.6 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
-| SurrealDB  | Distance Calculation | 1000000 | 12.37 ops/s  | 69.19ms    | 35.0% | 368.7 MB  |
+| SurrealDB  | Distance Calculation | 1000000 | 33.97 ops/s  | 24.20ms    | 0.8%  | 388.0 MB  |
 +------------+----------------------+---------+--------------+------------+-------+-----------+
 ## Comparative Analysis
 
 ### Performance Ratios
 
-- Spatio/SpatiaLite: 1.26x
-- Spatio/SurrealDB: 1.55x
+- Spatio/SpatiaLite: 0.95x
+- Spatio/SurrealDB: 1.75x
 
 ### Key Insights
 
-- SpatiaLite has the lowest average memory footprint across all operations
+- SurrealDB has the lowest average memory footprint across all operations
 - SpatiaLite demonstrates the most efficient CPU utilization
 - All systems show consistent latency patterns across dataset sizes
 

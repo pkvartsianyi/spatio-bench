@@ -1,6 +1,6 @@
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
-use anyhow::{Context, Result};
+use anyhow::{anyhow, Context, Result};
 use geo_types::{Point, Polygon};
 use rusqlite::{params, Connection};
 use std::time::Duration;
@@ -16,31 +16,51 @@ impl GeoSystem for SpatiaLiteSystem {
             Connection::open_in_memory().context("Failed to create in-memory SQLite database")?;
 
         // Load SpatiaLite extension - REQUIRED
+        let extension_paths = vec![
+            "mod_spatialite",
+            "/opt/homebrew/opt/libspatialite/lib/mod_spatialite",
+            "/usr/lib/x86_64-linux-gnu/mod_spatialite",
+            "/usr/local/lib/mod_spatialite",
+            "/usr/lib/mod_spatialite",
+            "/opt/homebrew/lib/mod_spatialite",
+        ];
+
+        let mut last_error = None;
+        let mut loaded = false;
+
         unsafe {
             conn.load_extension_enable()
                 .context("Failed to enable extension loading")?;
 
-            conn.load_extension("mod_spatialite", None)
-                .or_else(|_| {
-                    conn.load_extension("/opt/homebrew/opt/libspatialite/lib/mod_spatialite", None)
-                })
-                .or_else(|_| conn.load_extension("/usr/lib/x86_64-linux-gnu/mod_spatialite", None))
-                .or_else(|_| conn.load_extension("/usr/local/lib/mod_spatialite", None))
-                .context(
-                    "Failed to load SpatiaLite extension.\n\
-                     Please install SpatiaLite:\n\
-                     - macOS: brew install libspatialite\n\
-                     - Linux (Debian/Ubuntu): apt-get install libspatialite7\n\
-                     - Linux (Fedora/RHEL): dnf install libspatialite",
-                )?;
+            for path in &extension_paths {
+                match conn.load_extension(path, None) {
+                    Ok(_) => {
+                        eprintln!("✓ Successfully loaded SpatiaLite extension from: {}", path);
+                        loaded = true;
+                        break;
+                    }
+                    Err(e) => {
+                        last_error = Some(e);
+                    }
+                }
+            }
 
             conn.load_extension_disable()
                 .context("Failed to disable extension loading")?;
         }
 
-        // Initialize SpatiaLite metadata
-        conn.execute("SELECT InitSpatialMetadata(1)", [])
-            .context("Failed to initialize SpatiaLite metadata")?;
+        if !loaded {
+            let error_msg = "Failed to load SpatiaLite extension from any known path";
+            return Err(anyhow!(error_msg));
+        }
+
+        // Verify SpatiaLite functions are available by testing InitSpatialMetadata
+        conn.query_row("SELECT InitSpatialMetadata(1)", [], |_| Ok(()))
+            .context(
+                "Failed to initialize SpatiaLite metadata.\n\
+                 The extension loaded but InitSpatialMetadata is not available.\n\
+                 This may indicate an incomplete SpatiaLite installation.",
+            )?;
 
         // Create table with geometry column
         conn.execute(
@@ -54,9 +74,10 @@ impl GeoSystem for SpatiaLiteSystem {
         )
         .context("Failed to create spatial_points table")?;
 
-        conn.execute(
+        conn.query_row(
             "SELECT AddGeometryColumn('spatial_points', 'geom', 4326, 'POINT', 'XY')",
             [],
+            |_| Ok(()),
         )
         .context("Failed to add geometry column")?;
 
@@ -95,9 +116,10 @@ impl GeoSystem for SpatiaLiteSystem {
     fn build_spatial_index(&mut self) -> Result<Duration> {
         let (result, duration) = measure_time(|| -> Result<()> {
             self.conn
-                .execute(
+                .query_row(
                     &format!("SELECT CreateSpatialIndex('{}', 'geom')", self.table_name),
                     [],
+                    |_| Ok(()),
                 )
                 .context("Failed to create spatial index")?;
 
@@ -168,13 +190,32 @@ impl GeoSystem for SpatiaLiteSystem {
     }
 
     fn cleanup(&mut self) -> Result<()> {
+        // Remove entries from SpatiaLite metadata tables manually
+        // This is necessary because DROP TABLE doesn't clean up geometry_columns
+        self.conn
+            .execute(
+                "DELETE FROM geometry_columns WHERE f_table_name = ?1",
+                params![self.table_name],
+            )
+            .ok(); // Ignore errors if entry doesn't exist
+
+        // Drop the spatial index table if it exists
+        self.conn
+            .execute(
+                &format!("DROP TABLE IF EXISTS idx_{}_geom", self.table_name),
+                [],
+            )
+            .ok();
+
+        // Drop the main table
         self.conn
             .execute(&format!("DROP TABLE IF EXISTS {}", self.table_name), [])
             .context("Failed to drop table")?;
 
+        // Recreate the table
         self.conn
             .execute(
-                "CREATE TABLE IF NOT EXISTS spatial_points (
+                "CREATE TABLE spatial_points (
                     id INTEGER PRIMARY KEY,
                     lon REAL NOT NULL,
                     lat REAL NOT NULL,
@@ -183,6 +224,15 @@ impl GeoSystem for SpatiaLiteSystem {
                 [],
             )
             .context("Failed to recreate table")?;
+
+        // Re-add the geometry column
+        self.conn
+            .query_row(
+                "SELECT AddGeometryColumn('spatial_points', 'geom', 4326, 'POINT', 'XY')",
+                [],
+                |_| Ok(()),
+            )
+            .context("Failed to re-add geometry column after cleanup")?;
 
         Ok(())
     }

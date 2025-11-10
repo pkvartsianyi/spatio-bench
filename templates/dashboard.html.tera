@@ -165,20 +165,10 @@
 </head>
 <body>
     <div class="container">
-        <h1>Spatio-Bench Performance Dashboard</h1>
-        <p class="subtitle">Comprehensive Geospatial Database Benchmarking Results</p>
-
         <div class="summary-section">
             <h2>Benchmark Overview</h2>
-            <p><strong>Dataset Sizes:</strong> {{ dataset_sizes_formatted }} records</p>
-            <p><strong>Systems Tested:</strong> {{ systems_formatted }}</p>
-            <p><strong>Operations:</strong> Data Loading (ingestion + indexing), Point-in-Polygon, Distance Calculation</p>
+            <p>Detailed Results Per Dataset</p>
         </div>
-
-        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">Detailed Results Per Dataset</h2>
-        <p style="text-align: center; color: #666; margin-bottom: 30px;">
-            Performance breakdown for each dataset size
-        </p>
 
         {% for analysis in per_dataset_analyses %}
         <div class="dataset-section">
@@ -286,14 +276,6 @@
                 <div class="icon">~</div>
                 <strong>Distance Calculation</strong><br>
                 <small>{{ dataset_sizes_arrow }}</small>
-            </a>
-        </div>
-
-        <div class="energy-section" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 12px; margin: 30px 0;">
-            <h2 style="color: white; margin: 0 0 15px 0;">Energy Consumption Analysis</h2>
-            <p style="margin: 0 0 20px 0;">View detailed energy efficiency metrics and comparisons</p>
-            <a href="energy.html" style="display: inline-block; background: white; color: #10b981; padding: 12px 30px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: transform 0.2s;">
-                View Energy Dashboard →
             </a>
         </div>
 

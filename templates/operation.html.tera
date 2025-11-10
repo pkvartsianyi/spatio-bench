@@ -91,7 +91,14 @@
 
                 // Group by system (loaded dynamically from actual benchmark data)
                 const systems = {{ systems_js | safe }};
-                const colors = {'Spatio': '#00D7FF', 'SpatiaLite': '#00FF87', 'SurrealDB': '#FFAF00'};
+
+                // Generate colors dynamically based on number of systems
+                const colorPalette = ['#00D7FF', '#00FF87', '#FFAF00', '#FF6B6B', '#4ECDC4', '#FFE66D', '#A8E6CF', '#FFD3B6', '#FFAAA5'];
+                const colors = {};
+                systems.forEach((system, index) => {
+                    colors[system] = colorPalette[index % colorPalette.length];
+                });
+
                 const sizes = {{ dataset_sizes_js | safe }};
                 const xAxisLabels = {{ x_axis_labels_js | safe }};
 

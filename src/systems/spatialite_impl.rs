@@ -15,6 +15,34 @@ impl GeoSystem for SpatiaLiteSystem {
         let conn =
             Connection::open_in_memory().context("Failed to create in-memory SQLite database")?;
 
+        // Load SpatiaLite extension - REQUIRED
+        unsafe {
+            conn.load_extension_enable()
+                .context("Failed to enable extension loading")?;
+
+            conn.load_extension("mod_spatialite", None)
+                .or_else(|_| {
+                    conn.load_extension("/opt/homebrew/opt/libspatialite/lib/mod_spatialite", None)
+                })
+                .or_else(|_| conn.load_extension("/usr/lib/x86_64-linux-gnu/mod_spatialite", None))
+                .or_else(|_| conn.load_extension("/usr/local/lib/mod_spatialite", None))
+                .context(
+                    "Failed to load SpatiaLite extension.\n\
+                     Please install SpatiaLite:\n\
+                     - macOS: brew install libspatialite\n\
+                     - Linux (Debian/Ubuntu): apt-get install libspatialite7\n\
+                     - Linux (Fedora/RHEL): dnf install libspatialite",
+                )?;
+
+            conn.load_extension_disable()
+                .context("Failed to disable extension loading")?;
+        }
+
+        // Initialize SpatiaLite metadata
+        conn.execute("SELECT InitSpatialMetadata(1)", [])
+            .context("Failed to initialize SpatiaLite metadata")?;
+
+        // Create table with geometry column
         conn.execute(
             "CREATE TABLE IF NOT EXISTS spatial_points (
                 id INTEGER PRIMARY KEY,
@@ -25,6 +53,12 @@ impl GeoSystem for SpatiaLiteSystem {
             [],
         )
         .context("Failed to create spatial_points table")?;
+
+        conn.execute(
+            "SELECT AddGeometryColumn('spatial_points', 'geom', 4326, 'POINT', 'XY')",
+            [],
+        )
+        .context("Failed to add geometry column")?;
 
         Ok(Self {
             conn,
@@ -43,7 +77,7 @@ impl GeoSystem for SpatiaLiteSystem {
                 self.conn
                     .execute(
                         &format!(
-                            "INSERT INTO {} (id, lon, lat, data) VALUES (?1, ?2, ?3, ?4)",
+                            "INSERT INTO {} (id, lon, lat, data, geom) VALUES (?1, ?2, ?3, ?4, MakePoint(?2, ?3, 4326))",
                             self.table_name
                         ),
                         params![idx as i64, point.x(), point.y(), data],
@@ -62,23 +96,10 @@ impl GeoSystem for SpatiaLiteSystem {
         let (result, duration) = measure_time(|| -> Result<()> {
             self.conn
                 .execute(
-                    &format!(
-                        "CREATE INDEX IF NOT EXISTS idx_spatial_points_lon ON {} (lon)",
-                        self.table_name
-                    ),
+                    &format!("SELECT CreateSpatialIndex('{}', 'geom')", self.table_name),
                     [],
                 )
-                .context("Failed to create longitude index")?;
-
-            self.conn
-                .execute(
-                    &format!(
-                        "CREATE INDEX IF NOT EXISTS idx_spatial_points_lat ON {} (lat)",
-                        self.table_name
-                    ),
-                    [],
-                )
-                .context("Failed to create latitude index")?;
+                .context("Failed to create spatial index")?;
 
             Ok(())
         });
@@ -96,41 +117,22 @@ impl GeoSystem for SpatiaLiteSystem {
                 return Ok(0);
             }
 
-            let mut min_lon = coords[0].x;
-            let mut max_lon = coords[0].x;
-            let mut min_lat = coords[0].y;
-            let mut max_lat = coords[0].y;
+            // Use native SpatiaLite ST_Contains
+            let coords_wkt: Vec<String> =
+                coords.iter().map(|c| format!("{} {}", c.x, c.y)).collect();
+            let polygon_wkt = format!("POLYGON(({}))", coords_wkt.join(", "));
 
-            for coord in &coords {
-                min_lon = min_lon.min(coord.x);
-                max_lon = max_lon.max(coord.x);
-                min_lat = min_lat.min(coord.y);
-                max_lat = max_lat.max(coord.y);
-            }
+            let query = format!(
+                "SELECT COUNT(*) FROM {} WHERE ST_Contains(GeomFromText(?1, 4326), geom)",
+                self.table_name
+            );
 
-            let mut stmt = self
+            let count: i64 = self
                 .conn
-                .prepare(&format!(
-                    "SELECT lon, lat FROM {} WHERE lon BETWEEN ?1 AND ?2 AND lat BETWEEN ?3 AND ?4",
-                    self.table_name
-                ))
-                .context("Failed to prepare bounding box query")?;
+                .query_row(&query, params![polygon_wkt], |row| row.get(0))
+                .context("Failed to execute ST_Contains query")?;
 
-            let mut rows = stmt
-                .query(params![min_lon, max_lon, min_lat, max_lat])
-                .context("Failed to execute bounding box query")?;
-
-            let mut count = 0;
-            while let Some(row) = rows.next().context("Failed to read row")? {
-                let lon: f64 = row.get(0).context("Failed to get lon")?;
-                let lat: f64 = row.get(1).context("Failed to get lat")?;
-
-                if point_in_polygon_check(lon, lat, &coords) {
-                    count += 1;
-                }
-            }
-
-            Ok(count)
+            Ok(count as usize)
         });
 
         let count = result?;
@@ -145,7 +147,16 @@ impl GeoSystem for SpatiaLiteSystem {
             let mut count = 0;
 
             for (p1, p2) in point_pairs {
-                let _distance = haversine_distance(p1.x(), p1.y(), p2.x(), p2.y());
+                // Use native SpatiaLite Distance function
+                let query = "SELECT Distance(MakePoint(?1, ?2, 4326), MakePoint(?3, ?4, 4326), 1)";
+
+                let _distance: f64 = self
+                    .conn
+                    .query_row(query, params![p1.x(), p1.y(), p2.x(), p2.y()], |row| {
+                        row.get(0)
+                    })
+                    .context("Failed to calculate distance")?;
+
                 count += 1;
             }
 
@@ -175,39 +186,4 @@ impl GeoSystem for SpatiaLiteSystem {
 
         Ok(())
     }
-}
-
-fn point_in_polygon_check(x: f64, y: f64, polygon_coords: &[geo_types::Coord<f64>]) -> bool {
-    let mut inside = false;
-    let n = polygon_coords.len();
-
-    let mut j = n - 1;
-    for i in 0..n {
-        let xi = polygon_coords[i].x;
-        let yi = polygon_coords[i].y;
-        let xj = polygon_coords[j].x;
-        let yj = polygon_coords[j].y;
-
-        if ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
-            inside = !inside;
-        }
-        j = i;
-    }
-
-    inside
-}
-
-fn haversine_distance(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
-    const EARTH_RADIUS: f64 = 6371000.0;
-
-    let d_lat = (lat2 - lat1).to_radians();
-    let d_lon = (lon2 - lon1).to_radians();
-    let lat1_rad = lat1.to_radians();
-    let lat2_rad = lat2.to_radians();
-
-    let a =
-        (d_lat / 2.0).sin().powi(2) + lat1_rad.cos() * lat2_rad.cos() * (d_lon / 2.0).sin().powi(2);
-    let c = 2.0 * a.sqrt().atan2((1.0 - a).sqrt());
-
-    EARTH_RADIUS * c
 }

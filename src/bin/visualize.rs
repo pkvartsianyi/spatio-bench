@@ -1,6 +1,5 @@
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::fs;
 use tera::{Context as TeraContext, Tera};
 
@@ -106,9 +105,6 @@ fn generate() -> Result<()> {
 
     println!("Generating dashboard");
     generate_dashboard(&tera, &datasets, &systems, &dataset_sizes, output_dir)?;
-
-    println!("Generating energy dashboard");
-    generate_energy_dashboard(&tera, &datasets, &results, output_dir)?;
 
     println!("\nCharts generated successfully");
     println!("Output directory: {}", output_dir);
@@ -323,37 +319,6 @@ fn generate_dashboard(
 
     let html = tera.render("dashboard.html.tera", &context)?;
     fs::write(format!("{}/dashboard.html", output_dir), html)?;
-
-    Ok(())
-}
-
-fn generate_energy_dashboard(
-    tera: &Tera,
-    datasets: &[DatasetAnalysis],
-    results: &[BenchmarkResult],
-    output_dir: &str,
-) -> Result<()> {
-    let mut context = TeraContext::new();
-    context.insert("datasets", datasets);
-    context.insert("per_dataset_analyses", datasets);
-
-    let systems = get_unique_systems(results);
-    let mut system_totals: HashMap<String, f64> = HashMap::new();
-
-    for system in &systems {
-        let total: f64 = results
-            .iter()
-            .filter(|r| &r.system == system)
-            .map(|r| r.energy)
-            .sum();
-        system_totals.insert(system.clone(), total);
-    }
-
-    context.insert("systems", &systems);
-    context.insert("system_totals", &system_totals);
-
-    let html = tera.render("energy.html.tera", &context)?;
-    fs::write(format!("{}/energy.html", output_dir), html)?;
 
     Ok(())
 }

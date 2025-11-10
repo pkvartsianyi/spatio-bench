@@ -233,13 +233,6 @@ All charts are saved to `results/charts/` and include:
   - Winners Per Dataset: See which system excels at each scale
   - Link to Energy Dashboard
 
-- **Energy Dashboard** (`energy.html`) - Dedicated energy analysis:
-  - Overall energy efficiency comparison
-  - Energy consumption by operation
-  - Energy scaling across dataset sizes
-  - Power consumption charts
-  - Detailed efficiency tables per system/operation/dataset
-  
 - **Per-Operation Charts** - Individual scalability analysis:
   - `operation_data_ingestion.html`
   - `operation_point_in_polygon.html`
@@ -262,7 +255,6 @@ just dashboard
 
 # Or manually
 open results/charts/dashboard.html
-open results/charts/energy.html
 ```
 
 ## Dataset Generation

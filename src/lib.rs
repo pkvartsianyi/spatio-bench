@@ -4,7 +4,7 @@ pub mod report;
 pub mod systems;
 
 use crate::systems::GeoSystem;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::fmt;
 
 #[derive(Debug, Clone)]
@@ -120,7 +120,7 @@ impl BenchmarkRunner {
             use crate::data::{Dataset, DatasetConfig};
             let config = DatasetConfig {
                 size: dataset_size,
-                seed: Some(42), 
+                seed: Some(42),
                 ..Default::default()
             };
             println!("  Generating dataset with {} features...", dataset_size);
@@ -133,18 +133,25 @@ impl BenchmarkRunner {
                 for operation in OperationType::all() {
                     println!("    Running: {} benchmark...", operation);
 
-                    match self
+                    let result = self
                         .run_single_benchmark_with_dataset(system_type, operation, &dataset)
                         .await
-                    {
-                        Ok(result) => {
-                            println!("      ✓ Completed: {}", result.metrics.summary());
-                            results.push(result);
-                        }
-                        Err(e) => {
-                            eprintln!("      ✗ Error: {}", e);
-                        }
-                    }
+                        .map_err(|e| {
+                            anyhow::anyhow!(
+                                "❌ BENCHMARK FAILED\n\
+                                 System: {}\n\
+                                 Operation: {}\n\
+                                 Dataset Size: {}\n\
+                                 Error: {}",
+                                system_type,
+                                operation,
+                                dataset_size,
+                                e
+                            )
+                        })?;
+
+                    println!("      ✓ Completed: {}", result.metrics.summary());
+                    results.push(result);
                 }
             }
         }
@@ -159,26 +166,55 @@ impl BenchmarkRunner {
         dataset: &data::Dataset,
     ) -> Result<BenchmarkResult> {
         let mut geo_system: Box<dyn GeoSystem> = match system {
-            SystemType::Spatio => Box::new(systems::spatio_impl::SpatioSystem::new()?),
-            SystemType::SpatiaLite => Box::new(systems::spatialite_impl::SpatiaLiteSystem::new()?),
-            SystemType::SurrealDB => Box::new(systems::surrealdb_impl::SurrealDBSystem::new()?),
+            SystemType::Spatio => Box::new(
+                systems::spatio_impl::SpatioSystem::new()
+                    .context(format!("Failed to initialize {} system", system))?,
+            ),
+            SystemType::SpatiaLite => Box::new(
+                systems::spatialite_impl::SpatiaLiteSystem::new()
+                    .context(format!("Failed to initialize {} system", system))?,
+            ),
+            SystemType::SurrealDB => Box::new(
+                systems::surrealdb_impl::SurrealDBSystem::new()
+                    .context(format!("Failed to initialize {} system", system))?,
+            ),
         };
 
         let mut collector = metrics::MetricsCollector::new();
 
-        for _ in 0..self.config.warmup_runs {
-            let _ = self.execute_operation(&mut *geo_system, operation, &dataset);
-            geo_system.cleanup()?;
+        for warmup_idx in 0..self.config.warmup_runs {
+            self.execute_operation(&mut *geo_system, operation, &dataset)
+                .context(format!(
+                    "Warmup run {} failed for {} - {}",
+                    warmup_idx + 1,
+                    system,
+                    operation
+                ))?;
+            geo_system
+                .cleanup()
+                .context(format!("Cleanup failed during warmup for {}", system))?;
         }
 
         collector.start();
         for i in 0..self.config.num_runs {
             collector.sample();
-            let duration = self.execute_operation(&mut *geo_system, operation, &dataset)?;
+            let duration = self
+                .execute_operation(&mut *geo_system, operation, &dataset)
+                .context(format!(
+                    "Benchmark run {}/{} failed for {} - {}",
+                    i + 1,
+                    self.config.num_runs,
+                    system,
+                    operation
+                ))?;
             collector.record_operation(duration);
 
             if i < self.config.num_runs - 1 {
-                geo_system.cleanup()?;
+                geo_system.cleanup().context(format!(
+                    "Cleanup failed after run {} for {}",
+                    i + 1,
+                    system
+                ))?;
             }
         }
 
@@ -206,7 +242,7 @@ impl BenchmarkRunner {
             }
             OperationType::PointInPolygon => {
                 let mut total_duration = std::time::Duration::default();
-                let num_polygons = dataset.polygons.len().min(10); 
+                let num_polygons = dataset.polygons.len().min(10);
 
                 for polygon in dataset.polygons.iter().take(num_polygons) {
                     let (_count, dur) = system.point_in_polygon_query(polygon)?;
@@ -214,7 +250,7 @@ impl BenchmarkRunner {
                 }
 
                 if num_polygons > 0 {
-                    total_duration / num_polygons as u32 
+                    total_duration / num_polygons as u32
                 } else {
                     std::time::Duration::default()
                 }

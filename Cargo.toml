@@ -16,7 +16,7 @@ rstar = "0.12"
 wkt = "0.10"
 
 # SQLite/SpatiaLite
-rusqlite = { version = "0.32", features = ["bundled", "modern_sqlite"] }
+rusqlite = { version = "0.32", features = ["bundled", "modern_sqlite", "load_extension"] }
 libsqlite3-sys = { version = "0.30", features = ["bundled"] }
 
 # SurrealDB

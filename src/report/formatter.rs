@@ -1,23 +1,17 @@
-//! Result formatter for generating reports in various formats
-
 use super::BenchmarkReport;
 use anyhow::Result;
 
-/// Formatter for benchmark results
 pub struct ResultFormatter;
 
 impl ResultFormatter {
-    /// Format results as CSV
     pub fn format_csv(report: &BenchmarkReport) -> Result<String> {
         let mut csv = String::new();
 
-        // CSV Header
         csv.push_str("System,Operation,Dataset Size,Throughput (ops/s),Latency (ms),");
         csv.push_str("Latency StdDev (ms),Latency P95 (ms),Latency P99 (ms),");
         csv.push_str("CPU Avg (%),CPU Peak (%),Memory Avg (MB),Memory Peak (MB),");
         csv.push_str("Energy (J),Avg Power (W)\n");
 
-        // CSV Rows
         for result in &report.results {
             csv.push_str(&format!(
                 "{},{},{},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}\n",
@@ -51,14 +45,12 @@ impl ResultFormatter {
         Ok(csv)
     }
 
-    /// Format results as Markdown
     pub fn format_markdown(report: &BenchmarkReport) -> String {
         let mut md = String::new();
 
         md.push_str(&format!("# Benchmark Report\n\n"));
         md.push_str(&format!("Generated: {}\n\n", report.generated_at));
 
-        // Configuration
         md.push_str("## Configuration\n\n");
         md.push_str(&format!(
             "- Dataset Sizes: {:?}\n",
@@ -70,7 +62,6 @@ impl ResultFormatter {
             report.config.systems_tested
         ));
 
-        // Summary
         md.push_str("## Summary\n\n");
         md.push_str(&format!(
             "- Total Benchmarks: {}\n",
@@ -85,7 +76,6 @@ impl ResultFormatter {
             report.summary.overall_winner
         ));
 
-        // Winners by Operation
         md.push_str("### Winners by Operation\n\n");
         for (operation, winner) in &report.summary.winners_by_operation {
             md.push_str(&format!(
@@ -95,7 +85,6 @@ impl ResultFormatter {
         }
         md.push_str("\n");
 
-        // Results Table
         md.push_str("## Detailed Results\n\n");
         md.push_str("| System | Operation | Dataset Size | Throughput (ops/s) | Latency (ms) | CPU (%) | Memory (MB) | Energy (J) |\n");
         md.push_str("|--------|-----------|--------------|-------------------|--------------|---------|-------------|------------|\n");
@@ -120,7 +109,6 @@ impl ResultFormatter {
         }
         md.push_str("\n");
 
-        // Insights
         if !report.comparison.insights.is_empty() {
             md.push_str("## Key Insights\n\n");
             for insight in &report.comparison.insights {
@@ -132,7 +120,6 @@ impl ResultFormatter {
         md
     }
 
-    /// Format results as HTML
     pub fn format_html(report: &BenchmarkReport) -> String {
         let mut html = String::new();
 
@@ -151,7 +138,6 @@ impl ResultFormatter {
         html.push_str(&format!("<h1>Benchmark Report</h1>\n"));
         html.push_str(&format!("<p>Generated: {}</p>\n", report.generated_at));
 
-        // Configuration
         html.push_str("<h2>Configuration</h2>\n");
         html.push_str("<ul>\n");
         html.push_str(&format!(
@@ -168,7 +154,6 @@ impl ResultFormatter {
         ));
         html.push_str("</ul>\n");
 
-        // Summary
         html.push_str("<h2>Summary</h2>\n");
         html.push_str("<ul>\n");
         html.push_str(&format!(
@@ -185,7 +170,6 @@ impl ResultFormatter {
         ));
         html.push_str("</ul>\n");
 
-        // Results Table
         html.push_str("<h2>Detailed Results</h2>\n");
         html.push_str("<table>\n");
         html.push_str("<tr>");

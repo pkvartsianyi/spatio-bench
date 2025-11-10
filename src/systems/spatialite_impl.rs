@@ -1,4 +1,3 @@
-//! SpatiaLite system implementation for benchmarking
 
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
@@ -8,7 +7,6 @@ use geo_types::{Point, Polygon};
 use rusqlite::{params, Connection};
 use std::time::Duration;
 
-/// SpatiaLite implementation wrapper
 pub struct SpatiaLiteSystem {
     conn: Connection,
     table_name: String,
@@ -19,11 +17,7 @@ impl GeoSystem for SpatiaLiteSystem {
         let conn =
             Connection::open_in_memory().context("Failed to create in-memory SQLite database")?;
 
-        // Load SpatiaLite extension (note: this requires SpatiaLite to be installed)
-        // For bundled builds, we'll use basic geometry without SpatiaLite extension
-        // and implement spatial queries manually
 
-        // Create spatial points table
         conn.execute(
             "CREATE TABLE IF NOT EXISTS spatial_points (
                 id INTEGER PRIMARY KEY,
@@ -47,7 +41,6 @@ impl GeoSystem for SpatiaLiteSystem {
 
     fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
         let (result, duration) = measure_time(|| -> Result<()> {
-            // Use individual inserts for fair comparison (no batching)
             for (idx, point) in dataset.points.iter().enumerate() {
                 let data = format!("point_{}", idx);
                 self.conn
@@ -70,7 +63,6 @@ impl GeoSystem for SpatiaLiteSystem {
 
     fn build_spatial_index(&mut self) -> Result<Duration> {
         let (result, duration) = measure_time(|| -> Result<()> {
-            // Create an R*Tree index on lat/lon columns
             self.conn
                 .execute(
                     &format!(
@@ -100,7 +92,6 @@ impl GeoSystem for SpatiaLiteSystem {
 
     fn point_in_polygon_query(&self, polygon: &Polygon<f64>) -> Result<(usize, Duration)> {
         let (result, duration) = measure_time(|| -> Result<usize> {
-            // Get bounding box of polygon for initial filtering
             let exterior = polygon.exterior();
             let coords: Vec<geo_types::Coord<f64>> = exterior.coords().cloned().collect();
 
@@ -120,7 +111,6 @@ impl GeoSystem for SpatiaLiteSystem {
                 max_lat = max_lat.max(coord.y);
             }
 
-            // First, filter by bounding box (fast)
             let mut stmt = self
                 .conn
                 .prepare(&format!(
@@ -133,7 +123,6 @@ impl GeoSystem for SpatiaLiteSystem {
                 .query(params![min_lon, max_lon, min_lat, max_lat])
                 .context("Failed to execute bounding box query")?;
 
-            // Then check actual containment using ray casting algorithm
             let mut count = 0;
             while let Some(row) = rows.next().context("Failed to read row")? {
                 let lon: f64 = row.get(0).context("Failed to get lon")?;
@@ -159,9 +148,6 @@ impl GeoSystem for SpatiaLiteSystem {
             let mut count = 0;
 
             for (p1, p2) in point_pairs {
-                // Calculate Haversine distance (geodesic distance on Earth's surface)
-                // Uses helper function that implements the Haversine formula
-                // Returns distance in meters
                 let _distance = haversine_distance(p1.x(), p1.y(), p2.x(), p2.y());
                 count += 1;
             }
@@ -174,7 +160,6 @@ impl GeoSystem for SpatiaLiteSystem {
     }
 
     fn memory_usage(&self) -> Result<u64> {
-        // Query SQLite for page count and page size
         let mut stmt = self
             .conn
             .prepare("PRAGMA page_count")
@@ -199,7 +184,6 @@ impl GeoSystem for SpatiaLiteSystem {
             .execute(&format!("DROP TABLE IF EXISTS {}", self.table_name), [])
             .context("Failed to drop table")?;
 
-        // Recreate table
         self.conn
             .execute(
                 "CREATE TABLE IF NOT EXISTS spatial_points (
@@ -231,7 +215,6 @@ impl GeoSystem for SpatiaLiteSystem {
     }
 }
 
-/// Point-in-polygon test using ray casting algorithm
 fn point_in_polygon_check(x: f64, y: f64, polygon_coords: &[geo_types::Coord<f64>]) -> bool {
     let mut inside = false;
     let n = polygon_coords.len();
@@ -252,12 +235,8 @@ fn point_in_polygon_check(x: f64, y: f64, polygon_coords: &[geo_types::Coord<f64
     inside
 }
 
-/// Calculate Haversine distance between two points (in meters)
-/// Calculate Haversine distance between two points on Earth's surface
-/// Returns distance in meters, accounting for Earth's curvature (geodesic distance)
-/// More accurate than Euclidean distance for geospatial coordinates
 fn haversine_distance(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
-    const EARTH_RADIUS: f64 = 6371000.0; // Earth's radius in meters
+    const EARTH_RADIUS: f64 = 6371000.0; 
 
     let d_lat = (lat2 - lat1).to_radians();
     let d_lon = (lon2 - lon1).to_radians();

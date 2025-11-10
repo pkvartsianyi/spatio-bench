@@ -1,8 +1,3 @@
-//! # Performance Metrics Module
-//!
-//! This module provides comprehensive performance measurement and monitoring
-//! capabilities for geospatial benchmarks, including CPU, memory, energy,
-//! throughput, and latency metrics.
 
 pub mod collector;
 pub mod monitor;
@@ -15,34 +10,20 @@ pub use stats::Statistics;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-/// Comprehensive performance metrics for a benchmark run
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PerformanceMetrics {
-    /// Throughput: operations per second
     pub throughput_ops_per_sec: f64,
-    /// Latency: average time per operation in milliseconds
     pub latency_ms: f64,
-    /// Latency standard deviation
     pub latency_std_dev_ms: f64,
-    /// Minimum latency observed
     pub latency_min_ms: f64,
-    /// Maximum latency observed
     pub latency_max_ms: f64,
-    /// Median latency (p50)
     pub latency_p50_ms: f64,
-    /// 95th percentile latency
     pub latency_p95_ms: f64,
-    /// 99th percentile latency
     pub latency_p99_ms: f64,
-    /// CPU utilization metrics
     pub cpu: CpuMetrics,
-    /// Memory consumption metrics
     pub memory: MemoryMetrics,
-    /// Energy consumption (if available)
     pub energy: Option<EnergyMetrics>,
-    /// Total execution time
     pub total_duration: Duration,
-    /// Number of operations completed
     pub operations_completed: usize,
 }
 
@@ -67,7 +48,6 @@ impl Default for PerformanceMetrics {
 }
 
 impl PerformanceMetrics {
-    /// Create a summary string of the metrics
     pub fn summary(&self) -> String {
         format!(
             "Throughput: {:.2} ops/s, Latency: {:.2}ms (±{:.2}ms), CPU: {:.1}%, Memory: {:.1} MB",
@@ -79,7 +59,6 @@ impl PerformanceMetrics {
         )
     }
 
-    /// Get a detailed report of all metrics
     pub fn detailed_report(&self) -> String {
         let mut report = String::new();
         report.push_str(&format!(
@@ -121,16 +100,11 @@ impl PerformanceMetrics {
     }
 }
 
-/// CPU utilization metrics
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CpuMetrics {
-    /// Average CPU utilization percentage
     pub average_percent: f64,
-    /// Peak CPU utilization percentage
     pub peak_percent: f64,
-    /// Standard deviation of CPU utilization
     pub std_dev_percent: f64,
-    /// Number of CPU cores used
     pub cores_used: usize,
 }
 
@@ -145,16 +119,11 @@ impl Default for CpuMetrics {
     }
 }
 
-/// Memory consumption metrics
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MemoryMetrics {
-    /// Average memory usage in megabytes
     pub average_mb: f64,
-    /// Peak memory usage in megabytes
     pub peak_mb: f64,
-    /// Standard deviation of memory usage
     pub std_dev_mb: f64,
-    /// Resident Set Size (RSS) in bytes
     pub rss_bytes: u64,
 }
 
@@ -169,20 +138,14 @@ impl Default for MemoryMetrics {
     }
 }
 
-/// Energy consumption metrics
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EnergyMetrics {
-    /// Total energy consumed in joules
     pub total_joules: f64,
-    /// Average power consumption in watts
     pub average_watts: f64,
-    /// Peak power consumption in watts
     pub peak_watts: f64,
-    /// Measurement method used
     pub measurement_method: String,
 }
 
-/// A single sample of system metrics
 #[derive(Debug, Clone)]
 pub struct MetricsSample {
     pub timestamp: std::time::Instant,
@@ -191,22 +154,15 @@ pub struct MetricsSample {
     pub power_watts: Option<f64>,
 }
 
-/// Aggregated metrics from multiple runs
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AggregatedMetrics {
-    /// Average metrics across all runs
     pub mean: PerformanceMetrics,
-    /// Standard deviation of metrics
     pub std_dev: MetricsStdDev,
-    /// Minimum values observed
     pub min: PerformanceMetrics,
-    /// Maximum values observed
     pub max: PerformanceMetrics,
-    /// Number of runs aggregated
     pub num_runs: usize,
 }
 
-/// Standard deviations for key metrics
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MetricsStdDev {
     pub throughput: f64,
@@ -226,12 +182,10 @@ impl Default for MetricsStdDev {
     }
 }
 
-/// Convert bytes to megabytes
 pub fn bytes_to_mb(bytes: u64) -> f64 {
     bytes as f64 / (1024.0 * 1024.0)
 }
 
-/// Convert megabytes to bytes
 pub fn mb_to_bytes(mb: f64) -> u64 {
     (mb * 1024.0 * 1024.0) as u64
 }

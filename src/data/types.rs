@@ -1,9 +1,7 @@
-//! Common data types used throughout the data generation module
 
 use geo_types::Point;
 use serde::{Deserialize, Serialize};
 
-/// A geographic bounding box
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct BoundingBox {
     pub min_lon: f64,
@@ -13,7 +11,6 @@ pub struct BoundingBox {
 }
 
 impl BoundingBox {
-    /// Create a new bounding box
     pub fn new(min_lon: f64, min_lat: f64, max_lon: f64, max_lat: f64) -> Self {
         Self {
             min_lon,
@@ -23,17 +20,14 @@ impl BoundingBox {
         }
     }
 
-    /// Create a bounding box from a tuple
     pub fn from_tuple(bounds: (f64, f64, f64, f64)) -> Self {
         Self::new(bounds.0, bounds.1, bounds.2, bounds.3)
     }
 
-    /// Convert to tuple format
     pub fn to_tuple(&self) -> (f64, f64, f64, f64) {
         (self.min_lon, self.min_lat, self.max_lon, self.max_lat)
     }
 
-    /// Check if a point is within this bounding box
     pub fn contains_point(&self, point: &Point<f64>) -> bool {
         point.x() >= self.min_lon
             && point.x() <= self.max_lon
@@ -41,65 +35,53 @@ impl BoundingBox {
             && point.y() <= self.max_lat
     }
 
-    /// Get the center point of the bounding box
     pub fn center(&self) -> Point<f64> {
         let lon = (self.min_lon + self.max_lon) / 2.0;
         let lat = (self.min_lat + self.max_lat) / 2.0;
         Point::new(lon, lat)
     }
 
-    /// Get the width (longitude span) of the bounding box
     pub fn width(&self) -> f64 {
         self.max_lon - self.min_lon
     }
 
-    /// Get the height (latitude span) of the bounding box
     pub fn height(&self) -> f64 {
         self.max_lat - self.min_lat
     }
 
-    /// Get the area of the bounding box (in square degrees)
     pub fn area(&self) -> f64 {
         self.width() * self.height()
     }
 }
 
-/// Predefined geographic regions for testing
 pub struct PredefinedRegions;
 
 impl PredefinedRegions {
-    /// Continental United States
     pub fn continental_us() -> BoundingBox {
         BoundingBox::new(-125.0, 25.0, -65.0, 50.0)
     }
 
-    /// Europe
     pub fn europe() -> BoundingBox {
         BoundingBox::new(-10.0, 35.0, 40.0, 70.0)
     }
 
-    /// Asia Pacific
     pub fn asia_pacific() -> BoundingBox {
         BoundingBox::new(60.0, -10.0, 180.0, 50.0)
     }
 
-    /// World (full extent)
     pub fn world() -> BoundingBox {
         BoundingBox::new(-180.0, -90.0, 180.0, 90.0)
     }
 
-    /// Small test region (San Francisco Bay Area)
     pub fn san_francisco_bay() -> BoundingBox {
         BoundingBox::new(-122.5, 37.2, -121.8, 37.9)
     }
 
-    /// Medium test region (California)
     pub fn california() -> BoundingBox {
         BoundingBox::new(-124.5, 32.5, -114.0, 42.0)
     }
 }
 
-/// Feature type for categorizing geospatial features
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum FeatureType {
     Point,
@@ -123,7 +105,6 @@ impl std::fmt::Display for FeatureType {
     }
 }
 
-/// A feature with associated properties
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GeoFeature {
     pub id: usize,
@@ -146,7 +127,6 @@ impl GeoFeature {
     }
 }
 
-/// Statistics about a generated dataset
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DatasetStatistics {
     pub total_features: usize,

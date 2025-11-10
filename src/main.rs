@@ -1,7 +1,3 @@
-//! # Spatio-Bench: Geospatial Performance Benchmark CLI
-//!
-//! Command-line interface for running comprehensive geospatial performance benchmarks
-//! comparing Spatio, SpatiaLite, and SurrealDB.
 
 use anyhow::Result;
 use clap::Parser;
@@ -9,12 +5,10 @@ use colored::Colorize;
 use spatio_bench::{BenchmarkConfig, BenchmarkRunner, SystemType};
 use std::path::PathBuf;
 
-/// Comprehensive geospatial performance benchmark suite
 #[derive(Parser, Debug)]
 #[command(name = "spatio-bench")]
 #[command(about = "Benchmark geospatial database systems", long_about = None)]
 struct Args {
-    /// Dataset sizes to test (comma-separated, e.g., "10000,100000,1000000")
     #[arg(
         short = 's',
         long,
@@ -23,52 +17,42 @@ struct Args {
     )]
     sizes: Vec<usize>,
 
-    /// Number of benchmark runs (excluding warmup)
     #[arg(short = 'r', long, default_value = "5")]
     runs: usize,
 
-    /// Number of warmup runs
     #[arg(short = 'w', long, default_value = "1")]
     warmup: usize,
 
-    /// Output directory for results
     #[arg(short = 'o', long, default_value = "results")]
     output: PathBuf,
 
-    /// Enable energy measurement (experimental)
     #[arg(short = 'e', long)]
     energy: bool,
 
-    /// Systems to benchmark (comma-separated: spatio,spatialite,surrealdb)
     #[arg(long, value_delimiter = ',')]
     systems: Option<Vec<String>>,
 
-    /// Operations to benchmark (comma-separated: ingestion,indexing,pip,distance)
     #[arg(long, value_delimiter = ',')]
     operations: Option<Vec<String>>,
 
-    /// Verbose output
     #[arg(short = 'v', long)]
     verbose: bool,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // Initialize logger
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
 
     let args = Args::parse();
 
     print_banner();
 
-    // Parse systems
     let systems = if let Some(sys_names) = args.systems {
         parse_systems(&sys_names)?
     } else {
         SystemType::all()
     };
 
-    // Create benchmark configuration
     let config = BenchmarkConfig {
         dataset_sizes: args.sizes.clone(),
         num_runs: args.runs,
@@ -80,7 +64,6 @@ async fn main() -> Result<()> {
 
     print_config(&config);
 
-    // Create and run benchmark
     let runner = BenchmarkRunner::new(config);
 
     println!("\n{}", "Starting benchmark execution...".bold().green());
@@ -91,7 +74,6 @@ async fn main() -> Result<()> {
     println!("\n{}", "Benchmark execution completed!".bold().green());
     println!("{}", "═".repeat(80).cyan());
 
-    // Generate and save reports
     println!("\n{}", "Generating reports...".bold().yellow());
 
     use spatio_bench::report::{BenchmarkReport, ReportConfig};
@@ -110,7 +92,6 @@ async fn main() -> Result<()> {
 
     let report = BenchmarkReport::new(results, report_config);
 
-    // Save reports
     std::fs::create_dir_all(&args.output)?;
     report.save_all(&args.output)?;
 

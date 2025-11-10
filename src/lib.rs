@@ -1,39 +1,19 @@
-//! # Spatio-Bench: Comprehensive Geospatial Performance Benchmark Suite
-//!
-//! This library provides a rigorous, reproducible benchmark framework for comparing
-//! geospatial database systems including Spatio, SpatiaLite, and SurrealDB.
-//!
-//! ## Modules
-//!
-//! - `data`: Data generation and synthetic dataset creation
-//! - `systems`: Database system implementations and abstractions
-//! - `metrics`: Performance metrics collection and monitoring
-//! - `report`: Results analysis and report generation
-
 pub mod data;
 pub mod metrics;
 pub mod report;
 pub mod systems;
-// pub mod validation; // TODO: Re-enable after fixing module
 
 use crate::systems::GeoSystem;
 use anyhow::Result;
 use std::fmt;
 
-/// Benchmark configuration
 #[derive(Debug, Clone)]
 pub struct BenchmarkConfig {
-    /// Number of features to generate for testing
     pub dataset_sizes: Vec<usize>,
-    /// Number of benchmark runs (after warm-up)
     pub num_runs: usize,
-    /// Number of warm-up runs before measurement
     pub warmup_runs: usize,
-    /// Output directory for results
     pub output_dir: String,
-    /// Enable energy measurement (if available)
     pub measure_energy: bool,
-    /// Systems to benchmark
     pub systems: Vec<SystemType>,
 }
 
@@ -54,14 +34,10 @@ impl Default for BenchmarkConfig {
     }
 }
 
-/// Supported geospatial database systems
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum SystemType {
-    /// Native Rust geospatial operations with R-tree indexing
     Spatio,
-    /// SQLite with SpatiaLite extension
     SpatiaLite,
-    /// SurrealDB with built-in geo functions
     SurrealDB,
 }
 
@@ -85,14 +61,10 @@ impl SystemType {
     }
 }
 
-/// Types of benchmark operations
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum OperationType {
-    /// Data ingestion and indexing (time to queryability)
     DataIngestion,
-    /// Point-in-polygon containment query
     PointInPolygon,
-    /// Batch distance calculation
     DistanceCalculation,
 }
 
@@ -116,20 +88,14 @@ impl OperationType {
     }
 }
 
-/// Benchmark result for a single operation
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct BenchmarkResult {
-    /// System being benchmarked
     pub system: SystemType,
-    /// Operation type
     pub operation: OperationType,
-    /// Dataset size
     pub dataset_size: usize,
-    /// Metrics collected during the benchmark
     pub metrics: metrics::PerformanceMetrics,
 }
 
-/// Main benchmark runner
 pub struct BenchmarkRunner {
     config: BenchmarkConfig,
 }
@@ -143,32 +109,27 @@ impl BenchmarkRunner {
         &self.config
     }
 
-    /// Run all benchmarks according to configuration
     pub async fn run_all(&self) -> Result<Vec<BenchmarkResult>> {
         let mut results = Vec::new();
 
-        // Generate datasets once per size for all systems to use
         for &dataset_size in &self.config.dataset_sizes {
             println!("\n╔════════════════════════════════════════════════════════════════╗");
             println!("║  Dataset Size: {:<49} ║", dataset_size);
             println!("╚════════════════════════════════════════════════════════════════╝");
 
-            // Generate dataset ONCE for this size
             use crate::data::{Dataset, DatasetConfig};
             let config = DatasetConfig {
                 size: dataset_size,
-                seed: Some(42), // Fixed seed for reproducibility
+                seed: Some(42), 
                 ..Default::default()
             };
             println!("  Generating dataset with {} features...", dataset_size);
             let dataset = Dataset::generate(&config)?;
             println!("  ✓ Dataset generated (seed=42)");
 
-            // Run all systems with the SAME dataset
             for &system_type in &self.config.systems {
                 println!("\n  === Benchmarking {} ===", system_type);
 
-                // Run benchmarks for each operation type
                 for operation in OperationType::all() {
                     println!("    Running: {} benchmark...", operation);
 
@@ -191,38 +152,31 @@ impl BenchmarkRunner {
         Ok(results)
     }
 
-    /// Run a single benchmark operation with pre-generated dataset
     async fn run_single_benchmark_with_dataset(
         &self,
         system: SystemType,
         operation: OperationType,
         dataset: &data::Dataset,
     ) -> Result<BenchmarkResult> {
-        // Create system instance
         let mut geo_system: Box<dyn GeoSystem> = match system {
             SystemType::Spatio => Box::new(systems::spatio_impl::SpatioSystem::new()?),
             SystemType::SpatiaLite => Box::new(systems::spatialite_impl::SpatiaLiteSystem::new()?),
             SystemType::SurrealDB => Box::new(systems::surrealdb_impl::SurrealDBSystem::new()?),
         };
 
-        // Initialize metrics collector
         let mut collector = metrics::MetricsCollector::new();
 
-        // Perform warmup runs
         for _ in 0..self.config.warmup_runs {
             let _ = self.execute_operation(&mut *geo_system, operation, &dataset);
-            // Cleanup after warmup to ensure fresh state for measured runs
             geo_system.cleanup()?;
         }
 
-        // Perform measured runs
         collector.start();
         for i in 0..self.config.num_runs {
             collector.sample();
             let duration = self.execute_operation(&mut *geo_system, operation, &dataset)?;
             collector.record_operation(duration);
 
-            // Cleanup between runs (except after the last run)
             if i < self.config.num_runs - 1 {
                 geo_system.cleanup()?;
             }
@@ -238,7 +192,6 @@ impl BenchmarkRunner {
         })
     }
 
-    /// Execute a single operation and return its duration
     fn execute_operation(
         &self,
         system: &mut dyn GeoSystem,
@@ -252,9 +205,8 @@ impl BenchmarkRunner {
                 ingestion_time + indexing_time
             }
             OperationType::PointInPolygon => {
-                // Query all polygons for more representative testing
                 let mut total_duration = std::time::Duration::default();
-                let num_polygons = dataset.polygons.len().min(10); // Test up to 10 polygons
+                let num_polygons = dataset.polygons.len().min(10); 
 
                 for polygon in dataset.polygons.iter().take(num_polygons) {
                     let (_count, dur) = system.point_in_polygon_query(polygon)?;
@@ -262,14 +214,12 @@ impl BenchmarkRunner {
                 }
 
                 if num_polygons > 0 {
-                    total_duration / num_polygons as u32 // Return average duration
+                    total_duration / num_polygons as u32 
                 } else {
                     std::time::Duration::default()
                 }
             }
             OperationType::DistanceCalculation => {
-                // Scale pair count with dataset size for fair testing
-                // Use sqrt(n) pairs, capped at 1000 for very large datasets
                 let num_pairs = ((dataset.points.len() as f64).sqrt() as usize)
                     .min(1000)
                     .min(dataset.points.len() - 1);

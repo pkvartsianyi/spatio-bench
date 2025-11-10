@@ -1,6 +1,4 @@
-//! Visualization tool for generating interactive charts and dashboards from benchmark results
-
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -86,38 +84,29 @@ fn main() -> Result<()> {
 fn generate() -> Result<()> {
     println!("Generating visualization files...");
 
-    // Read benchmark results
     let csv_path = "results/benchmark_results.csv";
     let results = read_csv(csv_path)?;
 
-    // Create output directory
     let output_dir = "results/charts";
     fs::create_dir_all(output_dir)?;
 
-    // Initialize Tera template engine
     let mut tera = Tera::new("templates/**/*.tera")?;
     tera.autoescape_on(vec![]);
 
-    // Generate data.json
     println!("Creating data.json");
     generate_data_json(&results, output_dir)?;
 
-    // Analyze results per dataset
     let datasets = analyze_per_dataset(&results);
 
-    // Get unique systems and dataset sizes
     let systems: Vec<String> = get_unique_systems(&results);
     let dataset_sizes: Vec<usize> = get_unique_sizes(&results);
 
-    // Generate per-operation charts
     println!("Generating per-operation charts");
     generate_operation_pages(&tera, &results, &systems, &dataset_sizes, output_dir)?;
 
-    // Generate main dashboard
     println!("Generating dashboard");
     generate_dashboard(&tera, &datasets, &systems, &dataset_sizes, output_dir)?;
 
-    // Generate energy dashboard
     println!("Generating energy dashboard");
     generate_energy_dashboard(&tera, &datasets, &results, output_dir)?;
 
@@ -200,7 +189,6 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
         let size_results: Vec<&BenchmarkResult> =
             results.iter().filter(|r| r.dataset_size == size).collect();
 
-        // Find best performers
         let ingestion_results: Vec<&BenchmarkResult> = size_results
             .iter()
             .filter(|r| r.operation == "Data Ingestion")
@@ -349,7 +337,6 @@ fn generate_energy_dashboard(
     context.insert("datasets", datasets);
     context.insert("per_dataset_analyses", datasets);
 
-    // Calculate total energy per system
     let systems = get_unique_systems(results);
     let mut system_totals: HashMap<String, f64> = HashMap::new();
 

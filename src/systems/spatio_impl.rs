@@ -1,4 +1,3 @@
-//! Spatio system implementation for benchmarking
 
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
@@ -8,7 +7,6 @@ use geo_types::{Point, Polygon};
 use spatio::prelude::*;
 use std::time::Duration;
 
-/// Spatio implementation wrapper
 pub struct SpatioSystem {
     db: Spatio,
     namespace: String,
@@ -29,7 +27,6 @@ impl GeoSystem for SpatioSystem {
 
     fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
         let (result, duration) = measure_time(|| -> Result<()> {
-            // Insert all points into Spatio (R-tree index built incrementally during insertion)
             for (idx, point) in dataset.points.iter().enumerate() {
                 let spatio_point = spatio::Point::new(point.x(), point.y());
                 let data = format!("point_{}", idx).into_bytes();
@@ -47,15 +44,12 @@ impl GeoSystem for SpatioSystem {
     }
 
     fn build_spatial_index(&mut self) -> Result<Duration> {
-        // No-op: Spatio builds R-tree index incrementally during insertion
-        // This method exists for trait compatibility but does no work
         let duration = measure_time(|| {}).1;
         Ok(duration)
     }
 
     fn point_in_polygon_query(&self, polygon: &Polygon<f64>) -> Result<(usize, Duration)> {
         let (result, duration) = measure_time(|| -> Result<usize> {
-            // Spatio uses geo-types Polygon directly, so we can pass it as-is
             let results = self
                 .db
                 .query_within_polygon(&self.namespace, polygon, usize::MAX)
@@ -79,8 +73,6 @@ impl GeoSystem for SpatioSystem {
                 let spatio_p1 = spatio::Point::new(p1.x(), p1.y());
                 let spatio_p2 = spatio::Point::new(p2.x(), p2.y());
 
-                // Calculate Haversine distance (geodesic distance on Earth's surface)
-                // Returns distance in meters, accounting for Earth's curvature
                 let _distance = self
                     .db
                     .distance_between(&spatio_p1, &spatio_p2, spatio::DistanceMetric::Haversine)
@@ -97,20 +89,14 @@ impl GeoSystem for SpatioSystem {
     }
 
     fn memory_usage(&self) -> Result<u64> {
-        // Get stats from Spatio
         let stats = self.db.stats();
 
-        // Estimate memory usage based on Spatio's stats
-        // Rough estimate: each point takes about 64 bytes (point + metadata + tree overhead)
         let estimated_memory = stats.key_count as u64 * 64;
 
         Ok(estimated_memory)
     }
 
     fn cleanup(&mut self) -> Result<()> {
-        // Spatio doesn't have an explicit cleanup method for in-memory database
-        // We can delete all data from the namespace
-        // For now, we'll just create a new instance
         self.db = Spatio::memory().context("Failed to recreate Spatio database")?;
         Ok(())
     }

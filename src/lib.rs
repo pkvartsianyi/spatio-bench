@@ -64,7 +64,6 @@ impl SystemType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum OperationType {
     DataIngestion,
-    PointInPolygon,
     DistanceCalculation,
 }
 
@@ -72,7 +71,6 @@ impl fmt::Display for OperationType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             OperationType::DataIngestion => write!(f, "Data Ingestion"),
-            OperationType::PointInPolygon => write!(f, "Point-in-Polygon"),
             OperationType::DistanceCalculation => write!(f, "Distance Calculation"),
         }
     }
@@ -82,7 +80,6 @@ impl OperationType {
     pub fn all() -> Vec<OperationType> {
         vec![
             OperationType::DataIngestion,
-            OperationType::PointInPolygon,
             OperationType::DistanceCalculation,
         ]
     }
@@ -125,7 +122,7 @@ impl BenchmarkRunner {
             };
             println!("  Generating dataset with {} features...", dataset_size);
             let dataset = Dataset::generate(&config)?;
-            println!("  ✓ Dataset generated (seed=42)");
+            println!("  Dataset generated (seed=42)");
 
             for &system_type in &self.config.systems {
                 println!("\n  === Benchmarking {} ===", system_type);
@@ -138,7 +135,7 @@ impl BenchmarkRunner {
                         .await
                         .map_err(|e| {
                             anyhow::anyhow!(
-                                "❌ BENCHMARK FAILED\n\
+                                "BENCHMARK FAILED\n\
                                  System: {}\n\
                                  Operation: {}\n\
                                  Dataset Size: {}\n\
@@ -150,7 +147,7 @@ impl BenchmarkRunner {
                             )
                         })?;
 
-                    println!("      ✓ Completed: {}", result.metrics.summary());
+                    println!("      Completed: {}", result.metrics.summary());
                     results.push(result);
                 }
             }
@@ -240,21 +237,7 @@ impl BenchmarkRunner {
                 let indexing_time = system.build_spatial_index()?;
                 ingestion_time + indexing_time
             }
-            OperationType::PointInPolygon => {
-                let mut total_duration = std::time::Duration::default();
-                let num_polygons = dataset.polygons.len().min(10);
 
-                for polygon in dataset.polygons.iter().take(num_polygons) {
-                    let (_count, dur) = system.point_in_polygon_query(polygon)?;
-                    total_duration += dur;
-                }
-
-                if num_polygons > 0 {
-                    total_duration / num_polygons as u32
-                } else {
-                    std::time::Duration::default()
-                }
-            }
             OperationType::DistanceCalculation => {
                 let num_pairs = ((dataset.points.len() as f64).sqrt() as usize)
                     .min(1000)

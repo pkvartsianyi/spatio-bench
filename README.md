@@ -26,8 +26,7 @@ This benchmark suite provides comprehensive performance comparisons across three
 The suite tests the following geospatial operations:
 
 1. **Data Loading** - Time to queryability (ingestion + indexing combined)
-2. **Point-in-Polygon** - Containment queries for complex polygons
-3. **Distance Calculation** - Batch distance computations (Haversine/Geodesic)
+2. **Distance Calculation** - Batch distance computations (Haversine/Geodesic)
 
 Note: Data Loading combines insertion and index creation into a single metric, measuring total time until the database is ready for queries. This provides a fair comparison across systems with different indexing strategies (e.g., Spatio builds indexes incrementally during insertion, while others build explicitly afterward).
 
@@ -235,7 +234,6 @@ All charts are saved to `results/charts/` and include:
 
 - **Per-Operation Charts** - Individual scalability analysis:
   - `operation_data_ingestion.html`
-  - `operation_point_in_polygon.html`
   - `operation_distance_calculation.html`
 
 ### Features

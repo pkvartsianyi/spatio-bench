@@ -1,7 +1,7 @@
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
 use anyhow::{Context, Result};
-use geo_types::{Point, Polygon};
+use geo_types::Point;
 use spatio::Spatio;
 use std::time::Duration;
 
@@ -28,15 +28,12 @@ impl GeoSystem for SpatioSystem {
             for (idx, point) in dataset.points.iter().enumerate() {
                 let spatio_point = spatio::Point::new(point.x(), point.y());
                 let data = format!("point_{}", idx).into_bytes();
-
                 self.db
                     .insert_point(&self.namespace, &spatio_point, &data, None)
                     .context(format!("Failed to insert point {}", idx))?;
             }
-
             Ok(())
         });
-
         result?;
         Ok(duration)
     }
@@ -46,42 +43,23 @@ impl GeoSystem for SpatioSystem {
         Ok(duration)
     }
 
-    fn point_in_polygon_query(&self, polygon: &Polygon<f64>) -> Result<(usize, Duration)> {
-        let (result, duration) = measure_time(|| -> Result<usize> {
-            let results = self
-                .db
-                .query_within_polygon(&self.namespace, polygon, usize::MAX)
-                .context("Failed to execute point-in-polygon query")?;
-
-            Ok(results.len())
-        });
-
-        let count = result?;
-        Ok((count, duration))
-    }
-
     fn distance_calculation(
         &self,
         point_pairs: &[(Point<f64>, Point<f64>)],
     ) -> Result<(usize, Duration)> {
         let (result, duration) = measure_time(|| -> Result<usize> {
             let mut count = 0;
-
             for (p1, p2) in point_pairs {
                 let spatio_p1 = spatio::Point::new(p1.x(), p1.y());
                 let spatio_p2 = spatio::Point::new(p2.x(), p2.y());
-
                 let _distance = self
                     .db
                     .distance_between(&spatio_p1, &spatio_p2, spatio::DistanceMetric::Haversine)
                     .context("Failed to calculate distance")?;
-
                 count += 1;
             }
-
             Ok(count)
         });
-
         let count = result?;
         Ok((count, duration))
     }

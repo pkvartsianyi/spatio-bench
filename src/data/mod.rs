@@ -5,7 +5,7 @@ pub use generator::DatasetGenerator;
 pub use types::*;
 
 use anyhow::Result;
-use geo_types::{Point, Polygon};
+use geo_types::Point;
 use geojson::{Feature, FeatureCollection, Geometry, Value};
 
 use serde::{Deserialize, Serialize};
@@ -42,7 +42,6 @@ pub enum DistributionType {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Dataset {
     pub points: Vec<Point<f64>>,
-    pub polygons: Vec<Polygon<f64>>,
     pub metadata: DatasetMetadata,
 }
 
@@ -75,30 +74,6 @@ impl Dataset {
 
             let mut properties = serde_json::Map::new();
             properties.insert("type".to_string(), "point".into());
-            properties.insert("index".to_string(), i.into());
-            feature.properties = Some(properties);
-
-            features.push(feature);
-        }
-
-        for (i, polygon) in self.polygons.iter().enumerate() {
-            let exterior: Vec<Vec<f64>> = polygon
-                .exterior()
-                .points()
-                .map(|p| vec![p.x(), p.y()])
-                .collect();
-
-            let geometry = Geometry::new(Value::Polygon(vec![exterior]));
-            let mut feature = Feature {
-                bbox: None,
-                geometry: Some(geometry),
-                id: Some(geojson::feature::Id::Number((self.points.len() + i).into())),
-                properties: None,
-                foreign_members: None,
-            };
-
-            let mut properties = serde_json::Map::new();
-            properties.insert("type".to_string(), "polygon".into());
             properties.insert("index".to_string(), i.into());
             feature.properties = Some(properties);
 

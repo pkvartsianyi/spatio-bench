@@ -1,7 +1,7 @@
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
 use anyhow::{Context, Result};
-use geo_types::{Point, Polygon};
+use geo_types::Point;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use surrealdb::engine::local::Mem;
@@ -11,33 +11,6 @@ use surrealdb::Surreal;
 struct PointRecord {
     lon: f64,
     lat: f64,
-}
-
-fn point_in_polygon_ray_cast(x: f64, y: f64, vertices: &[geo_types::Coord<f64>]) -> bool {
-    let n = vertices.len();
-    if n < 3 {
-        return false;
-    }
-
-    let mut inside = false;
-    let mut j = n - 1;
-
-    for i in 0..n {
-        let xi = vertices[i].x;
-        let yi = vertices[i].y;
-        let xj = vertices[j].x;
-        let yj = vertices[j].y;
-
-        let intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
-
-        if intersect {
-            inside = !inside;
-        }
-
-        j = i;
-    }
-
-    inside
 }
 
 pub struct SurrealDBSystem {
@@ -85,22 +58,17 @@ impl GeoSystem for SurrealDBSystem {
                             lon: point.x(),
                             lat: point.y(),
                         };
-
                         let _created: Option<PointRecord> = self
                             .db
                             .create((&self.table, idx.to_string()))
                             .content(record)
-                            .await
-                            .context(format!("Failed to insert point {}", idx))?;
+                            .await?;
                     }
-
                     Ok::<_, anyhow::Error>(())
                 })
             })?;
-
             Ok(())
         });
-
         result?;
         Ok(duration)
     }
@@ -113,68 +81,14 @@ impl GeoSystem for SurrealDBSystem {
                         "DEFINE INDEX idx_lon ON TABLE {} COLUMNS lon; DEFINE INDEX idx_lat ON TABLE {} COLUMNS lat;",
                         self.table, self.table
                     );
-
-                    self.db
-                        .query(&query)
-                        .await
-                        .context("Failed to create spatial index")?;
-
+                    self.db.query(&query).await?;
                     Ok::<_, anyhow::Error>(())
                 })
             })?;
-
             Ok(())
         });
-
         result?;
         Ok(duration)
-    }
-
-    fn point_in_polygon_query(&self, polygon: &Polygon<f64>) -> Result<(usize, Duration)> {
-        let (count_result, duration) = measure_time(|| -> Result<usize> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    let exterior = polygon.exterior();
-                    let poly_coords: Vec<geo_types::Coord<f64>> = exterior.coords().cloned().collect();
-
-                    if poly_coords.is_empty() {
-                        return Ok(0);
-                    }
-
-                    let min_x = poly_coords.iter().map(|p| p.x).fold(f64::INFINITY, f64::min);
-                    let max_x = poly_coords.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max);
-                    let min_y = poly_coords.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
-                    let max_y = poly_coords.iter().map(|p| p.y).fold(f64::NEG_INFINITY, f64::max);
-
-                    let query = format!(
-                        "SELECT lon, lat FROM {} WHERE lon >= {} AND lon <= {} AND lat >= {} AND lat <= {}",
-                        self.table, min_x, max_x, min_y, max_y
-                    );
-
-                    let mut response = self
-                        .db
-                        .query(&query)
-                        .await
-                        .context("Failed to execute bounding box query")?;
-
-                    let candidates: Vec<PointRecord> = response
-                        .take(0)
-                        .context("Failed to parse bounding box results")?;
-
-                    let mut count = 0;
-                    for candidate in candidates {
-                        if point_in_polygon_ray_cast(candidate.lon, candidate.lat, &poly_coords) {
-                            count += 1;
-                        }
-                    }
-
-                    Ok(count)
-                })
-            })
-        });
-
-        let count = count_result?;
-        Ok((count, duration))
     }
 
     fn distance_calculation(
@@ -185,7 +99,6 @@ impl GeoSystem for SurrealDBSystem {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
                     let mut count = 0;
-
                     for (p1, p2) in point_pairs {
                         let query = format!(
                             "RETURN geo::distance([{}, {}], [{}, {}])",
@@ -194,22 +107,14 @@ impl GeoSystem for SurrealDBSystem {
                             p2.x(),
                             p2.y()
                         );
-
-                        let mut response = self
-                            .db
-                            .query(&query)
-                            .await
-                            .context("Failed to calculate distance")?;
-
+                        let mut response = self.db.query(&query).await?;
                         let _distance: Option<f64> = response.take(0).ok().flatten();
                         count += 1;
                     }
-
                     Ok(count)
                 })
             })
         });
-
         let count = count_result?;
         Ok((count, duration))
     }
@@ -218,15 +123,10 @@ impl GeoSystem for SurrealDBSystem {
         tokio::task::block_in_place(|| {
             tokio::runtime::Handle::current().block_on(async {
                 let query = format!("DELETE {}", self.table);
-                self.db
-                    .query(&query)
-                    .await
-                    .context("Failed to cleanup table")?;
-
+                self.db.query(&query).await?;
                 Ok::<_, anyhow::Error>(())
             })
         })?;
-
         Ok(())
     }
 }

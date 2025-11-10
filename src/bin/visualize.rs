@@ -41,8 +41,6 @@ struct DatasetAnalysis {
     dataset_size_formatted: String,
     fastest_ingestion: String,
     ingestion_throughput: f64,
-    best_pip: String,
-    pip_throughput: f64,
     best_distance: String,
     distance_throughput: f64,
     lowest_memory: String,
@@ -99,9 +97,6 @@ fn generate() -> Result<()> {
 
     let systems: Vec<String> = get_unique_systems(&results);
     let dataset_sizes: Vec<usize> = get_unique_sizes(&results);
-
-    println!("Generating per-operation charts");
-    generate_operation_pages(&tera, &results, &systems, &dataset_sizes, output_dir)?;
 
     println!("Generating dashboard");
     generate_dashboard(&tera, &datasets, &systems, &dataset_sizes, output_dir)?;
@@ -191,12 +186,6 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
             .copied()
             .collect();
 
-        let pip_results: Vec<&BenchmarkResult> = size_results
-            .iter()
-            .filter(|r| r.operation == "Point-in-Polygon")
-            .copied()
-            .collect();
-
         let distance_results: Vec<&BenchmarkResult> = size_results
             .iter()
             .filter(|r| r.operation == "Distance Calculation")
@@ -204,12 +193,6 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
             .collect();
 
         let fastest_ingestion = ingestion_results
-            .iter()
-            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
-            .map(|r| (r.system.clone(), r.throughput))
-            .unwrap_or(("N/A".to_string(), 0.0));
-
-        let best_pip = pip_results
             .iter()
             .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
             .map(|r| (r.system.clone(), r.throughput))
@@ -233,7 +216,7 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
             .map(|r| (r.system.clone(), r.energy))
             .unwrap_or(("N/A".to_string(), 0.0));
 
-        let operation_results: Vec<OperationResult> = size_results
+        let all_op_results: Vec<OperationResult> = size_results
             .iter()
             .map(|r| OperationResult {
                 operation: r.operation.clone(),
@@ -256,50 +239,17 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
             dataset_size_formatted: format_number(size),
             fastest_ingestion: fastest_ingestion.0,
             ingestion_throughput: fastest_ingestion.1,
-            best_pip: best_pip.0,
-            pip_throughput: best_pip.1,
             best_distance: best_distance.0,
             distance_throughput: best_distance.1,
             lowest_memory: lowest_memory.0,
             memory_avg: lowest_memory.1,
             lowest_energy: lowest_energy.0,
             energy_joules: lowest_energy.1,
-            operation_results,
+            operation_results: all_op_results,
         });
     }
 
     analyses
-}
-
-fn generate_operation_pages(
-    tera: &Tera,
-    _results: &[BenchmarkResult],
-    systems: &[String],
-    dataset_sizes: &[usize],
-    output_dir: &str,
-) -> Result<()> {
-    let operations = vec!["Data Ingestion", "Point-in-Polygon", "Distance Calculation"];
-
-    for operation in operations {
-        let mut context = TeraContext::new();
-        context.insert("operation_name", operation);
-        context.insert("systems_js", &format!("{:?}", systems));
-        context.insert("dataset_sizes_js", &format!("{:?}", dataset_sizes));
-
-        let x_labels: Vec<String> = dataset_sizes.iter().map(|s| format_number(*s)).collect();
-        context.insert("x_axis_labels_js", &format!("{:?}", x_labels));
-
-        let formatted_sizes: Vec<String> =
-            dataset_sizes.iter().map(|s| format_number(*s)).collect();
-        context.insert("dataset_sizes_formatted", &formatted_sizes.join(", "));
-
-        let html = tera.render("operation.html.tera", &context)?;
-
-        let filename = operation.to_lowercase().replace(" ", "_").replace("-", "_");
-        fs::write(format!("{}/operation_{}.html", output_dir, filename), html)?;
-    }
-
-    Ok(())
 }
 
 fn generate_dashboard(

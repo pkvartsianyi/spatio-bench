@@ -4,7 +4,7 @@ pub mod surrealdb_impl;
 
 use crate::data::Dataset;
 use anyhow::Result;
-use geo_types::{Point, Polygon};
+use geo_types::Point;
 use std::time::Duration;
 
 pub trait GeoSystem {
@@ -17,8 +17,6 @@ pub trait GeoSystem {
     fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration>;
 
     fn build_spatial_index(&mut self) -> Result<Duration>;
-
-    fn point_in_polygon_query(&self, polygon: &Polygon<f64>) -> Result<(usize, Duration)>;
 
     fn distance_calculation(
         &self,

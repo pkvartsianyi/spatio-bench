@@ -1,7 +1,7 @@
 use super::{Dataset, DatasetConfig, DatasetMetadata, DistributionType};
 use anyhow::Result;
 use chrono::Utc;
-use geo_types::{Coord, LineString, Point, Polygon};
+use geo_types::Point;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use rand_distr::{Distribution, Normal};
@@ -23,7 +23,6 @@ impl DatasetGenerator {
 
     pub fn generate(&mut self) -> Result<Dataset> {
         let points = self.generate_points(self.config.size);
-        let polygons = self.generate_polygons(10);
 
         let metadata = DatasetMetadata {
             size: self.config.size,
@@ -32,11 +31,7 @@ impl DatasetGenerator {
             generated_at: Utc::now().to_rfc3339(),
         };
 
-        Ok(Dataset {
-            points,
-            polygons,
-            metadata,
-        })
+        Ok(Dataset { points, metadata })
     }
 
     fn generate_points(&mut self, count: usize) -> Vec<Point<f64>> {
@@ -127,39 +122,5 @@ impl DatasetGenerator {
         }
 
         points
-    }
-
-    fn generate_polygons(&mut self, count: usize) -> Vec<Polygon<f64>> {
-        let (min_lon, min_lat, max_lon, max_lat) = self.config.bounds;
-        let mut polygons = Vec::with_capacity(count);
-
-        for _ in 0..count {
-            let center_lon = self.rng.gen_range(min_lon..max_lon);
-            let center_lat = self.rng.gen_range(min_lat..max_lat);
-
-            let radius = self.rng.gen_range(0.5..5.0);
-
-            let num_vertices = self.rng.gen_range(5..=10);
-
-            let mut coords = Vec::with_capacity(num_vertices + 1);
-
-            for i in 0..num_vertices {
-                let angle = (i as f64 / num_vertices as f64) * 2.0 * std::f64::consts::PI;
-
-                let r = radius * self.rng.gen_range(0.8..1.2);
-
-                let lon = center_lon + r * angle.cos();
-                let lat = center_lat + r * angle.sin();
-
-                coords.push(Coord { x: lon, y: lat });
-            }
-
-            coords.push(coords[0]);
-
-            let linestring = LineString::from(coords);
-            polygons.push(Polygon::new(linestring, vec![]));
-        }
-
-        polygons
     }
 }

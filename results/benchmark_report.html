@@ -13,49 +13,26 @@ tr:nth-child(even) { background-color: #f2f2f2; }
 </head>
 <body>
 <h1>Benchmark Report</h1>
-<p>Generated: 2025-11-10T20:01:14.897073+00:00</p>
+<p>Generated: 2025-11-10T20:59:48.549984+00:00</p>
 <h2>Configuration</h2>
 <ul>
-<li>Dataset Sizes: [10000, 100000, 1000000]</li>
-<li>Number of Runs: 5</li>
-<li>Systems: ["Spatio", "SpatiaLite", "SurrealDB"]</li>
+<li>Dataset Sizes: [1000]</li>
+<li>Number of Runs: 1</li>
+<li>Systems: ["Spatio", "SpatiaLite"]</li>
 </ul>
 <h2>Summary</h2>
 <ul>
-<li>Total Benchmarks: 27</li>
-<li>Total Duration: 612.06s</li>
+<li>Total Benchmarks: 4</li>
+<li>Total Duration: 0.04s</li>
 <li>Overall Winner: <strong>Spatio</strong></li>
 </ul>
 <h2>Detailed Results</h2>
 <table>
 <tr><th>System</th><th>Operation</th><th>Dataset Size</th><th>Throughput (ops/s)</th><th>Latency (ms)</th><th>CPU (%)</th><th>Memory (MB)</th><th>Energy (J)</th></tr>
-<tr><td>Spatio</td><td>Data Ingestion</td><td>10000</td><td>15.17</td><td>60.50</td><td>0.85</td><td>24.73</td><td>1.82</td></tr>
-<tr><td>Spatio</td><td>Point-in-Polygon</td><td>10000</td><td>262.21</td><td>0.00</td><td>0.26</td><td>25.02</td><td>0.10</td></tr>
-<tr><td>Spatio</td><td>Distance Calculation</td><td>10000</td><td>268.61</td><td>0.00</td><td>0.26</td><td>25.06</td><td>0.10</td></tr>
-<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>10000</td><td>5.07</td><td>191.90</td><td>56.30</td><td>57.06</td><td>38.26</td></tr>
-<tr><td>SpatiaLite</td><td>Point-in-Polygon</td><td>10000</td><td>209.18</td><td>0.01</td><td>0.27</td><td>63.56</td><td>0.12</td></tr>
-<tr><td>SpatiaLite</td><td>Distance Calculation</td><td>10000</td><td>170.98</td><td>0.83</td><td>0.30</td><td>63.99</td><td>0.15</td></tr>
-<tr><td>SurrealDB</td><td>Data Ingestion</td><td>10000</td><td>1.27</td><td>621.91</td><td>90.08</td><td>100.74</td><td>233.15</td></tr>
-<tr><td>SurrealDB</td><td>Point-in-Polygon</td><td>10000</td><td>260.79</td><td>0.05</td><td>0.23</td><td>110.17</td><td>0.10</td></tr>
-<tr><td>SurrealDB</td><td>Distance Calculation</td><td>10000</td><td>176.52</td><td>2.44</td><td>0.23</td><td>110.44</td><td>0.15</td></tr>
-<tr><td>Spatio</td><td>Data Ingestion</td><td>100000</td><td>1.38</td><td>706.96</td><td>82.37</td><td>197.93</td><td>197.77</td></tr>
-<tr><td>Spatio</td><td>Point-in-Polygon</td><td>100000</td><td>278.54</td><td>0.00</td><td>0.25</td><td>197.95</td><td>0.09</td></tr>
-<tr><td>Spatio</td><td>Distance Calculation</td><td>100000</td><td>265.41</td><td>0.01</td><td>0.27</td><td>197.95</td><td>0.10</td></tr>
-<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>100000</td><td>0.50</td><td>1992.16</td><td>81.01</td><td>223.23</td><td>536.66</td></tr>
-<tr><td>SpatiaLite</td><td>Point-in-Polygon</td><td>100000</td><td>209.00</td><td>0.01</td><td>0.28</td><td>223.28</td><td>0.13</td></tr>
-<tr><td>SpatiaLite</td><td>Distance Calculation</td><td>100000</td><td>139.01</td><td>2.53</td><td>0.31</td><td>223.47</td><td>0.19</td></tr>
-<tr><td>SurrealDB</td><td>Data Ingestion</td><td>100000</td><td>0.13</td><td>6019.02</td><td>87.41</td><td>594.33</td><td>2288.86</td></tr>
-<tr><td>SurrealDB</td><td>Point-in-Polygon</td><td>100000</td><td>246.18</td><td>0.05</td><td>0.28</td><td>604.09</td><td>0.11</td></tr>
-<tr><td>SurrealDB</td><td>Distance Calculation</td><td>100000</td><td>93.29</td><td>7.03</td><td>0.42</td><td>604.14</td><td>0.29</td></tr>
-<tr><td>Spatio</td><td>Data Ingestion</td><td>1000000</td><td>0.12</td><td>7971.46</td><td>80.29</td><td>1560.05</td><td>2195.32</td></tr>
-<tr><td>Spatio</td><td>Point-in-Polygon</td><td>1000000</td><td>276.09</td><td>0.00</td><td>0.24</td><td>1308.45</td><td>0.10</td></tr>
-<tr><td>Spatio</td><td>Distance Calculation</td><td>1000000</td><td>321.71</td><td>0.02</td><td>0.22</td><td>1309.06</td><td>0.09</td></tr>
-<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>1000000</td><td>0.05</td><td>21266.14</td><td>80.09</td><td>1524.85</td><td>5719.26</td></tr>
-<tr><td>SpatiaLite</td><td>Point-in-Polygon</td><td>1000000</td><td>211.37</td><td>0.01</td><td>0.27</td><td>1528.11</td><td>0.14</td></tr>
-<tr><td>SpatiaLite</td><td>Distance Calculation</td><td>1000000</td><td>79.85</td><td>7.87</td><td>0.37</td><td>1528.53</td><td>0.36</td></tr>
-<tr><td>SurrealDB</td><td>Data Ingestion</td><td>1000000</td><td>0.01</td><td>59246.30</td><td>85.94</td><td>3041.76</td><td>23522.60</td></tr>
-<tr><td>SurrealDB</td><td>Point-in-Polygon</td><td>1000000</td><td>271.10</td><td>0.04</td><td>0.23</td><td>2427.19</td><td>0.11</td></tr>
-<tr><td>SurrealDB</td><td>Distance Calculation</td><td>1000000</td><td>39.93</td><td>21.38</td><td>0.73</td><td>2427.41</td><td>0.79</td></tr>
+<tr><td>Spatio</td><td>Data Ingestion</td><td>1000</td><td>86.50</td><td>6.64</td><td>0.00</td><td>13.11</td><td>0.06</td></tr>
+<tr><td>Spatio</td><td>Distance Calculation</td><td>1000</td><td>301.35</td><td>0.00</td><td>0.00</td><td>13.36</td><td>0.02</td></tr>
+<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>1000</td><td>43.61</td><td>18.90</td><td>0.00</td><td>43.56</td><td>0.12</td></tr>
+<tr><td>SpatiaLite</td><td>Distance Calculation</td><td>1000</td><td>216.18</td><td>0.27</td><td>0.00</td><td>45.58</td><td>0.02</td></tr>
 </table>
 </body>
 </html>

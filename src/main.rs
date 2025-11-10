@@ -1,4 +1,3 @@
-
 use anyhow::Result;
 use clap::Parser;
 use colored::Colorize;
@@ -105,7 +104,7 @@ fn print_banner() {
     println!("{}", "═".repeat(80).cyan());
     println!(
         "{}",
-        "  🗺️  SPATIO-BENCH: Geospatial Performance Benchmark Suite"
+        "  SPATIO-BENCH: Geospatial Performance Benchmark Suite"
             .bold()
             .cyan()
     );
@@ -115,19 +114,19 @@ fn print_banner() {
 
 fn print_config(config: &BenchmarkConfig) {
     println!("{}", "Configuration:".bold().yellow());
-    println!("  • Dataset Sizes: {:?}", config.dataset_sizes);
-    println!("  • Runs per benchmark: {}", config.num_runs);
-    println!("  • Warmup runs: {}", config.warmup_runs);
-    println!("  • Output directory: {}", config.output_dir);
+    println!("  Dataset Sizes: {:?}", config.dataset_sizes);
+    println!("  Runs per benchmark: {}", config.num_runs);
+    println!("  Warmup runs: {}", config.warmup_runs);
+    println!("  Output directory: {}", config.output_dir);
     println!(
-        "  • Energy measurement: {}",
+        "  Energy measurement: {}",
         if config.measure_energy {
             "Enabled"
         } else {
             "Disabled"
         }
     );
-    println!("  • Systems: {:?}", config.systems);
+    println!("  Systems: {:?}", config.systems);
     println!();
 }
 
@@ -143,13 +142,13 @@ fn print_summary(report: &spatio_bench::report::BenchmarkReport) {
     println!();
 
     println!("{}", "Overall Winner:".bold().green());
-    println!("  🏆 {}", report.summary.overall_winner.bold().green());
+    println!("  {}", report.summary.overall_winner.bold().green());
     println!();
 
     println!("{}", "Winners by Operation:".bold().yellow());
     for (operation, winner) in &report.summary.winners_by_operation {
         println!(
-            "  • {}: {} ({:.2} {})",
+            "  {}: {} ({:.2} {})",
             operation.bold(),
             winner.system.green(),
             winner.value,
@@ -162,7 +161,7 @@ fn print_summary(report: &spatio_bench::report::BenchmarkReport) {
     for (comparison, ratio) in &report.comparison.performance_ratios {
         let color = if *ratio > 1.0 { "green" } else { "red" };
         println!(
-            "  • {}: {:.2}x",
+            "  {}: {:.2}x",
             comparison,
             format!("{:.2}", ratio).color(color)
         );
@@ -172,7 +171,7 @@ fn print_summary(report: &spatio_bench::report::BenchmarkReport) {
     if !report.comparison.insights.is_empty() {
         println!("{}", "Key Insights:".bold().yellow());
         for insight in &report.comparison.insights {
-            println!("  💡 {}", insight);
+            println!("  {}", insight);
         }
         println!();
     }

@@ -101,21 +101,54 @@ impl MetricsCollector {
         }
 
         let duration_secs = duration.as_secs_f64();
+
+        // CPU power estimation
         let tdp_watts = 65.0;
         let idle_watts = 5.0;
 
         let avg_cpu_fraction = cpu.average_percent / 100.0;
         let peak_cpu_fraction = cpu.peak_percent / 100.0;
 
-        let average_watts = idle_watts + (tdp_watts - idle_watts) * avg_cpu_fraction;
-        let peak_watts = idle_watts + (tdp_watts - idle_watts) * peak_cpu_fraction;
+        let cpu_average_watts = idle_watts + (tdp_watts - idle_watts) * avg_cpu_fraction;
+        let cpu_peak_watts = idle_watts + (tdp_watts - idle_watts) * peak_cpu_fraction;
+
+        // Memory power estimation
+        // Typical DDR4 DRAM power: ~3W per 8GB module
+        // Scale based on active memory usage
+        let memory_mb: Vec<f64> = self
+            .samples
+            .iter()
+            .map(|s| bytes_to_mb(s.memory_bytes))
+            .collect();
+
+        let avg_memory_mb = if !memory_mb.is_empty() {
+            memory_mb.iter().sum::<f64>() / memory_mb.len() as f64
+        } else {
+            0.0
+        };
+
+        let peak_memory_mb = memory_mb.iter().cloned().fold(0.0f64, |a, b| a.max(b));
+
+        // Base DRAM power: 3W per 8GB (8192 MB)
+        // Add activity factor for read/write operations (estimated from CPU usage)
+        let base_dram_power_per_8gb = 3.0;
+        let memory_activity_factor = 1.0 + (avg_cpu_fraction * 0.3); // Up to 30% increase under load
+
+        let memory_average_watts =
+            (avg_memory_mb / 8192.0) * base_dram_power_per_8gb * memory_activity_factor;
+        let memory_peak_watts =
+            (peak_memory_mb / 8192.0) * base_dram_power_per_8gb * (1.0 + peak_cpu_fraction * 0.3);
+
+        // Combined CPU + Memory power
+        let average_watts = cpu_average_watts + memory_average_watts;
+        let peak_watts = cpu_peak_watts + memory_peak_watts;
         let total_joules = average_watts * duration_secs;
 
         Some(EnergyMetrics {
             total_joules,
             average_watts,
             peak_watts,
-            measurement_method: "CPU-estimated".to_string(),
+            measurement_method: "CPU+Memory-estimated".to_string(),
         })
     }
 

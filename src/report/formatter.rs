@@ -1,219 +1,216 @@
 //! Result formatter for generating reports in various formats
 
 use super::BenchmarkReport;
-
 use anyhow::Result;
-use tabled::{Table, Tabled};
 
 /// Formatter for benchmark results
 pub struct ResultFormatter;
 
 impl ResultFormatter {
+    /// Format results as CSV
+    pub fn format_csv(report: &BenchmarkReport) -> Result<String> {
+        let mut csv = String::new();
+
+        // CSV Header
+        csv.push_str("System,Operation,Dataset Size,Throughput (ops/s),Latency (ms),");
+        csv.push_str("Latency StdDev (ms),Latency P95 (ms),Latency P99 (ms),");
+        csv.push_str("CPU Avg (%),CPU Peak (%),Memory Avg (MB),Memory Peak (MB),");
+        csv.push_str("Energy (J),Avg Power (W)\n");
+
+        // CSV Rows
+        for result in &report.results {
+            csv.push_str(&format!(
+                "{},{},{},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}\n",
+                result.system,
+                result.operation,
+                result.dataset_size,
+                result.metrics.throughput_ops_per_sec,
+                result.metrics.latency_ms,
+                result.metrics.latency_std_dev_ms,
+                result.metrics.latency_p95_ms,
+                result.metrics.latency_p99_ms,
+                result.metrics.cpu.average_percent,
+                result.metrics.cpu.peak_percent,
+                result.metrics.memory.average_mb,
+                result.metrics.memory.peak_mb,
+                result
+                    .metrics
+                    .energy
+                    .as_ref()
+                    .map(|e| e.total_joules)
+                    .unwrap_or(0.0),
+                result
+                    .metrics
+                    .energy
+                    .as_ref()
+                    .map(|e| e.average_watts)
+                    .unwrap_or(0.0),
+            ));
+        }
+
+        Ok(csv)
+    }
+
     /// Format results as Markdown
     pub fn format_markdown(report: &BenchmarkReport) -> String {
-        let mut output = String::new();
+        let mut md = String::new();
 
-        // Header
-        output.push_str("# Geospatial Performance Benchmark Report\n\n");
-        output.push_str(&format!("Generated: {}\n\n", report.generated_at));
+        md.push_str(&format!("# Benchmark Report\n\n"));
+        md.push_str(&format!("Generated: {}\n\n", report.generated_at));
 
         // Configuration
-        output.push_str("## Configuration\n\n");
-        output.push_str(&format!(
+        md.push_str("## Configuration\n\n");
+        md.push_str(&format!(
             "- Dataset Sizes: {:?}\n",
             report.config.dataset_sizes
         ));
-        output.push_str(&format!("- Number of Runs: {}\n", report.config.num_runs));
-        output.push_str(&format!("- Warmup Runs: {}\n", report.config.warmup_runs));
-        output.push_str(&format!(
-            "- Systems Tested: {}\n\n",
-            report.config.systems_tested.join(", ")
+        md.push_str(&format!("- Number of Runs: {}\n", report.config.num_runs));
+        md.push_str(&format!(
+            "- Systems: {:?}\n\n",
+            report.config.systems_tested
         ));
 
         // Summary
-        output.push_str("## Summary\n\n");
-        output.push_str(&format!(
+        md.push_str("## Summary\n\n");
+        md.push_str(&format!(
             "- Total Benchmarks: {}\n",
             report.summary.total_benchmarks
         ));
-        output.push_str(&format!(
+        md.push_str(&format!(
             "- Total Duration: {:.2}s\n",
             report.summary.total_duration_secs
         ));
-        output.push_str(&format!(
-            "- Overall Winner: **{}**\n\n",
+        md.push_str(&format!(
+            "- Overall Winner: {}\n\n",
             report.summary.overall_winner
         ));
 
         // Winners by Operation
-        output.push_str("### Winners by Operation\n\n");
+        md.push_str("### Winners by Operation\n\n");
         for (operation, winner) in &report.summary.winners_by_operation {
-            output.push_str(&format!(
-                "- **{}**: {} ({:.2} {})\n",
-                operation, winner.system, winner.value, winner.metric
+            md.push_str(&format!(
+                "- **{}**: {} ({}: {:.2})\n",
+                operation, winner.system, winner.metric, winner.value
             ));
         }
-        output.push_str("\n");
+        md.push_str("\n");
 
-        // Detailed Results Table
-        output.push_str("## Detailed Results\n\n");
-        output.push_str(&Self::create_results_table(&report.results));
-        output.push_str("\n");
+        // Results Table
+        md.push_str("## Detailed Results\n\n");
+        md.push_str("| System | Operation | Dataset Size | Throughput (ops/s) | Latency (ms) | CPU (%) | Memory (MB) | Energy (J) |\n");
+        md.push_str("|--------|-----------|--------------|-------------------|--------------|---------|-------------|------------|\n");
 
-        // Comparison Analysis
-        output.push_str("## Comparative Analysis\n\n");
-        output.push_str("### Performance Ratios\n\n");
-        for (comparison, ratio) in &report.comparison.performance_ratios {
-            output.push_str(&format!("- {}: {:.2}x\n", comparison, ratio));
+        for result in &report.results {
+            md.push_str(&format!(
+                "| {} | {} | {} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} |\n",
+                result.system,
+                result.operation,
+                result.dataset_size,
+                result.metrics.throughput_ops_per_sec,
+                result.metrics.latency_ms,
+                result.metrics.cpu.average_percent,
+                result.metrics.memory.average_mb,
+                result
+                    .metrics
+                    .energy
+                    .as_ref()
+                    .map(|e| e.total_joules)
+                    .unwrap_or(0.0),
+            ));
         }
-        output.push_str("\n");
+        md.push_str("\n");
 
         // Insights
-        output.push_str("### Key Insights\n\n");
-        for insight in &report.comparison.insights {
-            output.push_str(&format!("- {}\n", insight));
+        if !report.comparison.insights.is_empty() {
+            md.push_str("## Key Insights\n\n");
+            for insight in &report.comparison.insights {
+                md.push_str(&format!("- {}\n", insight));
+            }
+            md.push_str("\n");
         }
-        output.push_str("\n");
 
-        // Recommendations
-        output.push_str("### Recommendations\n\n");
-        for recommendation in &report.comparison.recommendations {
-            output.push_str(&format!("- {}\n", recommendation));
-        }
-        output.push_str("\n");
-
-        output
+        md
     }
 
     /// Format results as HTML
     pub fn format_html(report: &BenchmarkReport) -> String {
-        let mut output = String::new();
+        let mut html = String::new();
 
-        output.push_str("<!DOCTYPE html>\n");
-        output.push_str("<html>\n<head>\n");
-        output.push_str("<title>Geospatial Performance Benchmark Report</title>\n");
-        output.push_str("<style>\n");
-        output.push_str("body { font-family: Arial, sans-serif; margin: 20px; }\n");
-        output.push_str("table { border-collapse: collapse; width: 100%; margin: 20px 0; }\n");
-        output.push_str("th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }\n");
-        output.push_str("th { background-color: #4CAF50; color: white; }\n");
-        output.push_str("tr:nth-child(even) { background-color: #f2f2f2; }\n");
-        output.push_str(".winner { color: #4CAF50; font-weight: bold; }\n");
-        output.push_str("</style>\n");
-        output.push_str("</head>\n<body>\n");
+        html.push_str("<!DOCTYPE html>\n<html>\n<head>\n");
+        html.push_str("<meta charset=\"utf-8\">\n");
+        html.push_str("<title>Benchmark Report</title>\n");
+        html.push_str("<style>\n");
+        html.push_str("body { font-family: Arial, sans-serif; margin: 20px; }\n");
+        html.push_str("table { border-collapse: collapse; width: 100%; margin: 20px 0; }\n");
+        html.push_str("th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }\n");
+        html.push_str("th { background-color: #4CAF50; color: white; }\n");
+        html.push_str("tr:nth-child(even) { background-color: #f2f2f2; }\n");
+        html.push_str("</style>\n");
+        html.push_str("</head>\n<body>\n");
 
-        output.push_str("<h1>Geospatial Performance Benchmark Report</h1>\n");
-        output.push_str(&format!("<p>Generated: {}</p>\n", report.generated_at));
+        html.push_str(&format!("<h1>Benchmark Report</h1>\n"));
+        html.push_str(&format!("<p>Generated: {}</p>\n", report.generated_at));
 
-        output.push_str("<h2>Summary</h2>\n");
-        output.push_str(&format!(
-            "<p>Total Benchmarks: {}</p>\n",
+        // Configuration
+        html.push_str("<h2>Configuration</h2>\n");
+        html.push_str("<ul>\n");
+        html.push_str(&format!(
+            "<li>Dataset Sizes: {:?}</li>\n",
+            report.config.dataset_sizes
+        ));
+        html.push_str(&format!(
+            "<li>Number of Runs: {}</li>\n",
+            report.config.num_runs
+        ));
+        html.push_str(&format!(
+            "<li>Systems: {:?}</li>\n",
+            report.config.systems_tested
+        ));
+        html.push_str("</ul>\n");
+
+        // Summary
+        html.push_str("<h2>Summary</h2>\n");
+        html.push_str("<ul>\n");
+        html.push_str(&format!(
+            "<li>Total Benchmarks: {}</li>\n",
             report.summary.total_benchmarks
         ));
-        output.push_str(&format!(
-            "<p>Overall Winner: <span class=\"winner\">{}</span></p>\n",
+        html.push_str(&format!(
+            "<li>Total Duration: {:.2}s</li>\n",
+            report.summary.total_duration_secs
+        ));
+        html.push_str(&format!(
+            "<li>Overall Winner: <strong>{}</strong></li>\n",
             report.summary.overall_winner
         ));
+        html.push_str("</ul>\n");
 
-        output.push_str("</body>\n</html>\n");
-        output
-    }
-
-    /// Format results as CSV
-    pub fn format_csv(report: &BenchmarkReport) -> Result<String> {
-        let mut wtr = csv::Writer::from_writer(vec![]);
-
-        wtr.write_record(&[
-            "System",
-            "Operation",
-            "Dataset Size",
-            "Throughput (ops/s)",
-            "Latency (ms)",
-            "Latency StdDev (ms)",
-            "Latency P95 (ms)",
-            "Latency P99 (ms)",
-            "CPU Avg (%)",
-            "CPU Peak (%)",
-            "Memory Avg (MB)",
-            "Memory Peak (MB)",
-            "Energy (J)",
-            "Avg Power (W)",
-        ])?;
+        // Results Table
+        html.push_str("<h2>Detailed Results</h2>\n");
+        html.push_str("<table>\n");
+        html.push_str("<tr>");
+        html.push_str("<th>System</th><th>Operation</th><th>Dataset Size</th>");
+        html.push_str("<th>Throughput (ops/s)</th><th>Latency (ms)</th>");
+        html.push_str("<th>CPU (%)</th><th>Memory (MB)</th><th>Energy (J)</th>");
+        html.push_str("</tr>\n");
 
         for result in &report.results {
-            let energy_joules = result
-                .metrics
-                .energy
-                .as_ref()
-                .map(|e| format!("{:.2}", e.total_joules))
-                .unwrap_or_else(|| "N/A".to_string());
-            let avg_power = result
-                .metrics
-                .energy
-                .as_ref()
-                .map(|e| format!("{:.2}", e.average_watts))
-                .unwrap_or_else(|| "N/A".to_string());
-
-            wtr.write_record(&[
-                result.system.to_string(),
-                result.operation.to_string(),
-                result.dataset_size.to_string(),
-                format!("{:.2}", result.metrics.throughput_ops_per_sec),
-                format!("{:.2}", result.metrics.latency_ms),
-                format!("{:.2}", result.metrics.latency_std_dev_ms),
-                format!("{:.2}", result.metrics.latency_p95_ms),
-                format!("{:.2}", result.metrics.latency_p99_ms),
-                format!("{:.2}", result.metrics.cpu.average_percent),
-                format!("{:.2}", result.metrics.cpu.peak_percent),
-                format!("{:.2}", result.metrics.memory.average_mb),
-                format!("{:.2}", result.metrics.memory.peak_mb),
-                energy_joules,
-                avg_power,
-            ])?;
+            html.push_str(&format!(
+                "<tr><td>{}</td><td>{}</td><td>{}</td><td>{:.2}</td><td>{:.2}</td><td>{:.2}</td><td>{:.2}</td><td>{:.2}</td></tr>\n",
+                result.system,
+                result.operation,
+                result.dataset_size,
+                result.metrics.throughput_ops_per_sec,
+                result.metrics.latency_ms,
+                result.metrics.cpu.average_percent,
+                result.metrics.memory.average_mb,
+                result.metrics.energy.as_ref().map(|e| e.total_joules).unwrap_or(0.0),
+            ));
         }
 
-        wtr.flush()?;
-        let data = String::from_utf8(wtr.into_inner()?)?;
-        Ok(data)
-    }
+        html.push_str("</table>\n");
+        html.push_str("</body>\n</html>\n");
 
-    /// Create a formatted results table
-    fn create_results_table(results: &[crate::BenchmarkResult]) -> String {
-        if results.is_empty() {
-            return "No results available.\n".to_string();
-        }
-
-        #[derive(Tabled)]
-        struct ResultRow {
-            #[tabled(rename = "System")]
-            system: String,
-            #[tabled(rename = "Operation")]
-            operation: String,
-            #[tabled(rename = "Size")]
-            size: String,
-            #[tabled(rename = "Throughput")]
-            throughput: String,
-            #[tabled(rename = "Latency")]
-            latency: String,
-            #[tabled(rename = "CPU %")]
-            cpu: String,
-            #[tabled(rename = "Memory")]
-            memory: String,
-        }
-
-        let rows: Vec<ResultRow> = results
-            .iter()
-            .map(|r| ResultRow {
-                system: r.system.to_string(),
-                operation: r.operation.to_string(),
-                size: format!("{}", r.dataset_size),
-                throughput: format!("{:.2} ops/s", r.metrics.throughput_ops_per_sec),
-                latency: format!("{:.2}ms", r.metrics.latency_ms),
-                cpu: format!("{:.1}%", r.metrics.cpu.average_percent),
-                memory: format!("{:.1} MB", r.metrics.memory.average_mb),
-            })
-            .collect();
-
-        Table::new(rows).to_string()
+        html
     }
 }

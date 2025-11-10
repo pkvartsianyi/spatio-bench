@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Energy Analysis - Spatio-Bench</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+    <style>
+        {% include "styles.css.tera" %}
+
+        .energy-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .energy-header h1 {
+            margin: 0 0 10px 0;
+            color: white;
+        }
+
+        .energy-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .energy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .energy-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .energy-card.winner {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+        }
+
+        .energy-card h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .energy-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .energy-card.winner .energy-value {
+            color: #8B4513;
+        }
+
+        .energy-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 500px;
+            margin: 20px 0;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        .comparison-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .comparison-table tr:hover {
+            background: #f5f7fa;
+        }
+
+        .best-value {
+            font-weight: bold;
+            color: #10b981;
+        }
+
+        .efficiency-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .efficiency-excellent {
+            background: #10b981;
+            color: white;
+        }
+
+        .efficiency-good {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .efficiency-poor {
+            background: #ef4444;
+            color: white;
+        }
+
+        .metric-explanation {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .metric-explanation h4 {
+            margin: 0 0 10px 0;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+
+        <div class="energy-header">
+            <h1>Energy Consumption Analysis</h1>
+            <p>Comprehensive energy efficiency comparison across systems and operations</p>
+            <p style="font-size: 14px; margin-top: 10px;">Method: CPU-estimated (TDP-based calculation)</p>
+        </div>
+
+        <div class="metric-explanation">
+            <h4>About Energy Measurement</h4>
+            <p><strong>Method:</strong> CPU-based estimation using formula: Energy (J) = (Idle_Power + (TDP - Idle_Power) × CPU% / 100) × Duration</p>
+            <p><strong>Assumptions:</strong> TDP = 65W, Idle = 5W. This provides relative comparison but not absolute accuracy.</p>
+            <p><strong>Note:</strong> For precise measurements, deploy on Linux with RAPL (Running Average Power Limit) hardware support.</p>
+        </div>
+
+        <div class="energy-section">
+            <h2>Overall Energy Efficiency</h2>
+            <div class="energy-grid">
+                {% for system in systems %}
+                <div class="energy-card {% if loop.index == 1 %}winner{% endif %}">
+                    <h3>{{ system }}</h3>
+                    <div class="energy-value" id="total-{{ system }}">-</div>
+                    <div class="energy-label">Total Energy (J)</div>
+                    <div class="energy-label" style="margin-top: 10px;" id="avg-power-{{ system }}">- W avg</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="energy-section">
+            <h2>Energy by Operation</h2>
+            <div class="chart-container" id="energy-by-operation"></div>
+        </div>
+
+        <div class="energy-section">
+            <h2>Energy Scaling Across Dataset Sizes</h2>
+            <div class="chart-container" id="energy-scaling"></div>
+        </div>
+
+        <div class="energy-section">
+            <h2>Power Consumption</h2>
+            <div class="chart-container" id="power-consumption"></div>
+        </div>
+
+        <div class="energy-section">
+            <h2>Energy Efficiency Comparison</h2>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>System</th>
+                        <th>Operation</th>
+                        <th>Dataset Size</th>
+                        <th>Energy (J)</th>
+                        <th>Power (W)</th>
+                        <th>Duration (s)</th>
+                        <th>Efficiency</th>
+                    </tr>
+                </thead>
+                <tbody id="efficiency-table">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="energy-section">
+            <h2>Per-Dataset Energy Breakdown</h2>
+            {% for analysis in per_dataset_analyses %}
+            <div style="margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                <h3>Dataset: {{ analysis.dataset_size_formatted }} Records</h3>
+                <p><strong>Most Efficient:</strong> {{ analysis.lowest_energy }} ({{ analysis.energy_joules | round(precision=2) }} J)</p>
+                <div class="chart-container" id="dataset-{{ analysis.dataset_size }}"></div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="footer">
+            <p>Energy measurements based on CPU utilization estimation</p>
+            <p>For production use, consider hardware-based RAPL measurements on Linux</p>
+        </div>
+    </div>
+
+    <script>
+        fetch('data.json')
+            .then(response => response.json())
+            .then(data => {
+                const systems = {{ systems | json_encode() | safe }};
+                const colors = {
+                    'Spatio': '#00D7FF',
+                    'SpatiaLite': '#00FF87',
+                    'SurrealDB': '#FFAF00'
+                };
+
+                // Calculate total energy per system
+                const systemTotals = {};
+                const systemPowerAvg = {};
+                const systemCount = {};
+
+                data.forEach(row => {
+                    const system = row.System;
+                    const energy = parseFloat(row['Energy (J)']);
+                    const power = parseFloat(row['Avg Power (W)']);
+
+                    if (!isNaN(energy)) {
+                        systemTotals[system] = (systemTotals[system] || 0) + energy;
+                        systemPowerAvg[system] = (systemPowerAvg[system] || 0) + power;
+                        systemCount[system] = (systemCount[system] || 0) + 1;
+                    }
+                });
+
+                // Update overall energy cards
+                Object.keys(systemTotals).forEach(system => {
+                    const totalEl = document.getElementById(`total-${system}`);
+                    const avgPowerEl = document.getElementById(`avg-power-${system}`);
+                    if (totalEl) {
+                        totalEl.textContent = systemTotals[system].toFixed(2);
+                    }
+                    if (avgPowerEl) {
+                        const avgPower = systemPowerAvg[system] / systemCount[system];
+                        avgPowerEl.textContent = avgPower.toFixed(2) + ' W avg';
+                    }
+                });
+
+                // Energy by Operation Chart
+                const operations = [...new Set(data.map(r => r.Operation))];
+                const operationData = operations.map(op => {
+                    const series = {};
+                    systems.forEach(sys => {
+                        const rows = data.filter(r => r.Operation === op && r.System === sys);
+                        series[sys] = rows.reduce((sum, r) => sum + parseFloat(r['Energy (J)'] || 0), 0);
+                    });
+                    return { operation: op, ...series };
+                });
+
+                const operationChart = echarts.init(document.getElementById('energy-by-operation'));
+                operationChart.setOption({
+                    tooltip: { trigger: 'axis' },
+                    legend: { data: systems, bottom: 20 },
+                    xAxis: { type: 'category', data: operations },
+                    yAxis: { type: 'value', name: 'Energy (J)' },
+                    series: systems.map(sys => ({
+                        name: sys,
+                        type: 'bar',
+                        data: operationData.map(d => d[sys]),
+                        itemStyle: { color: colors[sys] }
+                    }))
+                });
+
+                // Energy Scaling Chart
+                const sizes = [...new Set(data.map(r => r['Dataset Size']))].sort((a,b) => a-b);
+                const sizeLabels = sizes.map(s => s >= 1000000 ? `${s/1000000}M` : s >= 1000 ? `${s/1000}K` : s);
+
+                const scalingChart = echarts.init(document.getElementById('energy-scaling'));
+                scalingChart.setOption({
+                    tooltip: { trigger: 'axis' },
+                    legend: { data: systems, bottom: 20 },
+                    xAxis: { type: 'category', data: sizeLabels, name: 'Dataset Size' },
+                    yAxis: { type: 'value', name: 'Total Energy (J)' },
+                    series: systems.map(sys => {
+                        const sizeData = sizes.map(size => {
+                            const rows = data.filter(r => r.System === sys && r['Dataset Size'] === size);
+                            return rows.reduce((sum, r) => sum + parseFloat(r['Energy (J)'] || 0), 0);
+                        });
+                        return {
+                            name: sys,
+                            type: 'line',
+                            smooth: true,
+                            data: sizeData,
+                            lineStyle: { width: 3 },
+                            itemStyle: { color: colors[sys] }
+                        };
+                    })
+                });
+
+                // Power Consumption Chart
+                const powerChart = echarts.init(document.getElementById('power-consumption'));
+                powerChart.setOption({
+                    tooltip: { trigger: 'axis' },
+                    legend: { data: systems, bottom: 20 },
+                    xAxis: { type: 'category', data: operations },
+                    yAxis: { type: 'value', name: 'Average Power (W)' },
+                    series: systems.map(sys => {
+                        const powerData = operations.map(op => {
+                            const rows = data.filter(r => r.Operation === op && r.System === sys);
+                            if (rows.length === 0) return 0;
+                            const avgPower = rows.reduce((sum, r) => sum + parseFloat(r['Avg Power (W)'] || 0), 0) / rows.length;
+                            return avgPower;
+                        });
+                        return {
+                            name: sys,
+                            type: 'bar',
+                            data: powerData,
+                            itemStyle: { color: colors[sys] }
+                        };
+                    })
+                });
+
+                // Efficiency Table
+                const tableBody = document.getElementById('efficiency-table');
+                data.forEach(row => {
+                    const energy = parseFloat(row['Energy (J)']);
+                    const power = parseFloat(row['Avg Power (W)']);
+                    const duration = energy / power;
+
+                    let efficiency = 'N/A';
+                    let efficiencyClass = '';
+                    if (!isNaN(power) && power > 0) {
+                        if (power < 10) {
+                            efficiency = 'Excellent';
+                            efficiencyClass = 'efficiency-excellent';
+                        } else if (power < 30) {
+                            efficiency = 'Good';
+                            efficiencyClass = 'efficiency-good';
+                        } else {
+                            efficiency = 'Poor';
+                            efficiencyClass = 'efficiency-poor';
+                        }
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${row.System}</td>
+                        <td>${row.Operation}</td>
+                        <td>${row['Dataset Size']}</td>
+                        <td>${energy.toFixed(2)}</td>
+                        <td>${power.toFixed(2)}</td>
+                        <td>${duration.toFixed(2)}</td>
+                        <td><span class="efficiency-badge ${efficiencyClass}">${efficiency}</span></td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+
+                // Per-Dataset Charts
+                const datasets = {{ per_dataset_analyses | json_encode() | safe }};
+                datasets.forEach(dataset => {
+                    const chartEl = document.getElementById(`dataset-${dataset.dataset_size}`);
+                    if (chartEl) {
+                        const chart = echarts.init(chartEl);
+                        const datasetRows = data.filter(r => r['Dataset Size'] === dataset.dataset_size);
+                        const ops = [...new Set(datasetRows.map(r => r.Operation))];
+
+                        chart.setOption({
+                            tooltip: { trigger: 'axis' },
+                            legend: { data: systems, bottom: 20 },
+                            xAxis: { type: 'category', data: ops },
+                            yAxis: { type: 'value', name: 'Energy (J)' },
+                            series: systems.map(sys => ({
+                                name: sys,
+                                type: 'bar',
+                                data: ops.map(op => {
+                                    const row = datasetRows.find(r => r.System === sys && r.Operation === op);
+                                    return row ? parseFloat(row['Energy (J)']) : 0;
+                                }),
+                                itemStyle: { color: colors[sys] }
+                            }))
+                        });
+                    }
+                });
+
+                window.addEventListener('resize', () => {
+                    operationChart.resize();
+                    scalingChart.resize();
+                    powerChart.resize();
+                });
+            })
+            .catch(error => {
+                console.error('Error loading data:', error);
+                document.querySelector('.container').innerHTML +=
+                    '<div class="error">Error loading energy data. Make sure data.json is available.</div>';
+            });
+    </script>
+</body>
+</html>

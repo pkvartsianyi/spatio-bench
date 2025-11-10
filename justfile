@@ -11,7 +11,7 @@ build:
 
 # Build both benchmark and visualization tools
 build-all:
-    cargo build --release
+    cargo build --release --bin spatio-bench
     cargo build --release --bin visualize
 
 # Run quick benchmark (small dataset for testing)
@@ -34,23 +34,36 @@ bench-custom sizes runs="5":
 visualize:
     ./target/release/visualize
 
-# Start web server to view charts (builds first)
-serve: build-all
+# Start web server to view charts
+serve:
+    cargo build --release --bin visualize
     ./target/release/visualize serve
 
 # Run benchmark, generate visualizations, and serve
-bench-serve: build-all bench visualize
-    @echo "✅ Benchmark complete! Starting server..."
+bench-serve:
+    cargo build --release --bin spatio-bench
+    ./target/release/spatio-bench -s 10000,100000,1000000 -r 5
+    cargo build --release --bin visualize
+    ./target/release/visualize
+    @echo "Benchmark complete! Starting server..."
     ./target/release/visualize serve
 
 # Run benchmark and generate visualizations (no server)
-bench-viz: build-all bench visualize
-    @echo "✅ Benchmark complete!"
+bench-viz:
+    cargo build --release --bin spatio-bench
+    ./target/release/spatio-bench -s 10000,100000,1000000 -r 5
+    cargo build --release --bin visualize
+    ./target/release/visualize
+    @echo "Benchmark complete!"
     @echo "Run 'just serve' to view the dashboard"
 
 # Run quick benchmark and visualize
-quick: build-all bench-quick visualize
-    @echo "✅ Quick benchmark complete!"
+quick:
+    cargo build --release --bin spatio-bench
+    ./target/release/spatio-bench -s 1000,5000 -r 2
+    cargo build --release --bin visualize
+    ./target/release/visualize
+    @echo "Quick benchmark complete!"
     @echo "Run 'just serve' to view the dashboard"
 
 # Clean benchmark results
@@ -119,11 +132,11 @@ help:
 install-deps:
     @echo "Checking Rust installation..."
     @rustc --version || (echo "Please install Rust: https://rustup.rs" && exit 1)
-    @echo "✅ All dependencies satisfied"
+    @echo "All dependencies satisfied"
 
 # Verify installation
 verify: install-deps build-all
-    @echo "✅ Spatio-bench is ready to use!"
+    @echo "Spatio-bench is ready to use!"
     @echo ""
     @echo "Quick start:"
     @echo "  just quick          - Run quick benchmark and visualize"

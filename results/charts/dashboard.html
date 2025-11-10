@@ -310,7 +310,7 @@ h1 {
 
         <div class="summary-section">
             <h2>Benchmark Overview</h2>
-            <p><strong>Dataset Sizes:</strong> 10K records</p>
+            <p><strong>Dataset Sizes:</strong> 10K, 100K, 1M records</p>
             <p><strong>Systems Tested:</strong> SpatiaLite, Spatio, SurrealDB</p>
             <p><strong>Operations:</strong> Data Loading (ingestion + indexing), Point-in-Polygon, Distance Calculation</p>
         </div>
@@ -331,31 +331,31 @@ h1 {
                 <div class="mini-card winner">
                     <h4>Fastest Data Loading</h4>
                     <div class="mini-value">SpatiaLite</div>
-                    <div class="mini-label">36.82 ops/s</div>
+                    <div class="mini-label">40.5 ops/s</div>
                 </div>
 
                 <div class="mini-card">
                     <h4>Best Point-in-Polygon</h4>
                     <div class="mini-value">Spatio</div>
-                    <div class="mini-label">296.77 ops/s</div>
+                    <div class="mini-label">407.4 ops/s</div>
                 </div>
 
                 <div class="mini-card">
                     <h4>Best Distance Calc</h4>
                     <div class="mini-value">Spatio</div>
-                    <div class="mini-label">295.66 ops/s</div>
+                    <div class="mini-label">410.86 ops/s</div>
                 </div>
 
                 <div class="mini-card">
                     <h4>Lowest Memory</h4>
                     <div class="mini-value">Spatio</div>
-                    <div class="mini-label">23.1 MB avg</div>
+                    <div class="mini-label">24.7 MB avg</div>
                 </div>
 
                 <div class="mini-card">
                     <h4>Lowest Energy</h4>
-                    <div class="mini-value">SpatiaLite</div>
-                    <div class="mini-label">0.36 J total</div>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">0.06 J total</div>
                 </div>
             </div>
 
@@ -387,137 +387,545 @@ h1 {
                         
                         <tr>
                             <td class="operation-cell">Data Ingestion</td>
-                            <td class="system-cell">SpatiaLite</td>
-                            <td>36.82</td>
-                            <td>23.49</td>
-                            <td>23.53</td>
-                            <td>23.53</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>14.98</td>
+                            <td>62.13</td>
+                            <td>63.1</td>
+                            <td>63.18</td>
+                            <td>22.8</td>
+                            <td>40.6</td>
+                            <td>24.7</td>
+                            <td>24.7</td>
+                            <td>6.24</td>
+                            <td>18.7</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>407.4</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.1</td>
                             <td>0.3</td>
+                            <td>24.8</td>
+                            <td>24.9</td>
+                            <td>0.06</td>
+                            <td>5.09</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>410.86</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.2</td>
+                            <td>24.9</td>
+                            <td>24.9</td>
+                            <td>0.06</td>
+                            <td>5.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>40.5</td>
+                            <td>22.03</td>
+                            <td>22.36</td>
+                            <td>22.44</td>
+                            <td>0.4</td>
                             <td>0.6</td>
-                            <td>27.4</td>
-                            <td>28.3</td>
-                            <td>0.28</td>
+                            <td>27.6</td>
+                            <td>27.7</td>
+                            <td>0.65</td>
+                            <td>5.25</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>289.02</td>
+                            <td>0</td>
+                            <td>0.01</td>
+                            <td>0.01</td>
+                            <td>0.2</td>
+                            <td>0.2</td>
+                            <td>27.8</td>
+                            <td>27.8</td>
+                            <td>0.09</td>
+                            <td>5.11</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>366.84</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.2</td>
+                            <td>27.8</td>
+                            <td>27.8</td>
+                            <td>0.07</td>
+                            <td>5.1</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>0.35</td>
+                            <td>2066.6</td>
+                            <td>4637.8</td>
+                            <td>4844.39</td>
+                            <td>70.6</td>
+                            <td>112.7</td>
+                            <td>76.9</td>
+                            <td>83.1</td>
+                            <td>674.23</td>
+                            <td>47.39</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>37.15</td>
+                            <td>0.38</td>
+                            <td>0.61</td>
+                            <td>0.63</td>
+                            <td>0.3</td>
+                            <td>0.4</td>
+                            <td>70.5</td>
+                            <td>70.5</td>
+                            <td>0.7</td>
                             <td>5.17</td>
                         </tr>
                         
                         <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>45.65</td>
+                            <td>9.69</td>
+                            <td>11.72</td>
+                            <td>12.11</td>
+                            <td>0.3</td>
+                            <td>0.5</td>
+                            <td>70.8</td>
+                            <td>70.8</td>
+                            <td>0.57</td>
+                            <td>5.2</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="dataset-section">
+            <div class="dataset-header">
+                <div class="dataset-title">Dataset: 100K Records</div>
+                <div class="dataset-size-badge">100000 points</div>
+            </div>
+
+            <div class="mini-grid">
+                <div class="mini-card winner">
+                    <h4>Fastest Data Loading</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">1.03 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Best Point-in-Polygon</h4>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">121.05 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Best Distance Calc</h4>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">109.38 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Lowest Memory</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">146.8 MB avg</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Lowest Energy</h4>
+                    <div class="mini-value">Spatio</div>
+                    <div class="mini-label">0.21 J total</div>
+                </div>
+            </div>
+
+            <div class="toggle-section">
+                <button class="toggle-btn" onclick="toggleTable('table-100000')">
+                    Show/Hide Detailed Metrics
+                </button>
+            </div>
+
+            <div id="table-100000" class="collapsible-content">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Operation</th>
+                            <th>System</th>
+                            <th>Throughput<br/>(ops/s)</th>
+                            <th>Latency<br/>(ms)</th>
+                            <th>P95<br/>(ms)</th>
+                            <th>P99<br/>(ms)</th>
+                            <th>CPU Avg<br/>(%)</th>
+                            <th>CPU Peak<br/>(%)</th>
+                            <th>Memory Avg<br/>(MB)</th>
+                            <th>Memory Peak<br/>(MB)</th>
+                            <th>Energy<br/>(J)</th>
+                            <th>Avg Power<br/>(W)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
                             <td class="operation-cell">Data Ingestion</td>
                             <td class="system-cell">Spatio</td>
-                            <td>14.41</td>
-                            <td>63.7</td>
-                            <td>64.59</td>
-                            <td>64.66</td>
-                            <td>0.6</td>
-                            <td>1.2</td>
-                            <td>18.5</td>
-                            <td>24.9</td>
-                            <td>0.74</td>
-                            <td>5.36</td>
+                            <td>0.36</td>
+                            <td>2637.16</td>
+                            <td>3004.29</td>
+                            <td>3049.58</td>
+                            <td>66.2</td>
+                            <td>86</td>
+                            <td>175.6</td>
+                            <td>175.7</td>
+                            <td>614.45</td>
+                            <td>44.82</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>121.05</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>174.4</td>
+                            <td>174.4</td>
+                            <td>0.21</td>
+                            <td>5.19</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>109.38</td>
+                            <td>0.02</td>
+                            <td>0.02</td>
+                            <td>0.03</td>
+                            <td>0.2</td>
+                            <td>0.4</td>
+                            <td>175</td>
+                            <td>175</td>
+                            <td>0.24</td>
+                            <td>5.19</td>
                         </tr>
                         
                         <tr>
                             <td class="operation-cell">Data Ingestion</td>
-                            <td class="system-cell">SurrealDB</td>
-                            <td>1.28</td>
-                            <td>675.2</td>
-                            <td>682.87</td>
-                            <td>683.55</td>
-                            <td>55.1</td>
-                            <td>110.3</td>
-                            <td>52.2</td>
-                            <td>70.5</td>
-                            <td>59.43</td>
-                            <td>38.07</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>1.03</td>
+                            <td>951.67</td>
+                            <td>1085.65</td>
+                            <td>1106.28</td>
+                            <td>61.5</td>
+                            <td>81.7</td>
+                            <td>157.3</td>
+                            <td>165.6</td>
+                            <td>203.2</td>
+                            <td>41.94</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>81.1</td>
+                            <td>0.03</td>
+                            <td>0.04</td>
+                            <td>0.04</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>146.8</td>
+                            <td>146.8</td>
+                            <td>0.32</td>
+                            <td>5.17</td>
                         </tr>
                         
                         <tr>
                             <td class="operation-cell">Distance Calculation</td>
                             <td class="system-cell">SpatiaLite</td>
-                            <td>268.88</td>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0</td>
+                            <td>97.61</td>
+                            <td>0.03</td>
+                            <td>0.03</td>
+                            <td>0.03</td>
                             <td>0.2</td>
                             <td>0.3</td>
-                            <td>28.4</td>
-                            <td>28.4</td>
-                            <td>0.04</td>
-                            <td>5.10</td>
+                            <td>146.8</td>
+                            <td>146.8</td>
+                            <td>0.27</td>
+                            <td>5.18</td>
                         </tr>
                         
                         <tr>
-                            <td class="operation-cell">Distance Calculation</td>
-                            <td class="system-cell">Spatio</td>
-                            <td>295.66</td>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0.1</td>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>0.04</td>
+                            <td>17322.63</td>
+                            <td>20116.26</td>
+                            <td>20604.38</td>
+                            <td>70</td>
+                            <td>90.5</td>
+                            <td>335.6</td>
+                            <td>341.7</td>
+                            <td>5649.96</td>
+                            <td>47.13</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>69.2</td>
+                            <td>0.17</td>
+                            <td>0.24</td>
+                            <td>0.26</td>
                             <td>0.3</td>
-                            <td>25.4</td>
-                            <td>25.4</td>
-                            <td>0.03</td>
-                            <td>5.08</td>
+                            <td>0.5</td>
+                            <td>242</td>
+                            <td>243.2</td>
+                            <td>0.38</td>
+                            <td>5.25</td>
                         </tr>
                         
                         <tr>
                             <td class="operation-cell">Distance Calculation</td>
                             <td class="system-cell">SurrealDB</td>
-                            <td>161.98</td>
-                            <td>2.5</td>
-                            <td>2.75</td>
-                            <td>2.77</td>
+                            <td>20.51</td>
+                            <td>35.18</td>
+                            <td>43.06</td>
+                            <td>43.98</td>
+                            <td>6.7</td>
+                            <td>30.4</td>
+                            <td>246.7</td>
+                            <td>247.1</td>
+                            <td>2.22</td>
+                            <td>9.09</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="dataset-section">
+            <div class="dataset-header">
+                <div class="dataset-title">Dataset: 1M Records</div>
+                <div class="dataset-size-badge">1000000 points</div>
+            </div>
+
+            <div class="mini-grid">
+                <div class="mini-card winner">
+                    <h4>Fastest Data Loading</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">0.12 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Best Point-in-Polygon</h4>
+                    <div class="mini-value">SurrealDB</div>
+                    <div class="mini-label">228.37 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Best Distance Calc</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">151.53 ops/s</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Lowest Memory</h4>
+                    <div class="mini-value">SpatiaLite</div>
+                    <div class="mini-label">143.8 MB avg</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Lowest Energy</h4>
+                    <div class="mini-value">SurrealDB</div>
+                    <div class="mini-label">0.12 J total</div>
+                </div>
+            </div>
+
+            <div class="toggle-section">
+                <button class="toggle-btn" onclick="toggleTable('table-1000000')">
+                    Show/Hide Detailed Metrics
+                </button>
+            </div>
+
+            <div id="table-1000000" class="collapsible-content">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Operation</th>
+                            <th>System</th>
+                            <th>Throughput<br/>(ops/s)</th>
+                            <th>Latency<br/>(ms)</th>
+                            <th>P95<br/>(ms)</th>
+                            <th>P99<br/>(ms)</th>
+                            <th>CPU Avg<br/>(%)</th>
+                            <th>CPU Peak<br/>(%)</th>
+                            <th>Memory Avg<br/>(MB)</th>
+                            <th>Memory Peak<br/>(MB)</th>
+                            <th>Energy<br/>(J)</th>
+                            <th>Avg Power<br/>(W)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>0.03</td>
+                            <td>28198.82</td>
+                            <td>29033.38</td>
+                            <td>29034.78</td>
+                            <td>65.8</td>
+                            <td>84.3</td>
+                            <td>1182.9</td>
+                            <td>1292.2</td>
+                            <td>6629.89</td>
+                            <td>44.98</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Point-in-Polygon</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>68.39</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
                             <td>0.2</td>
                             <td>0.3</td>
-                            <td>71.3</td>
-                            <td>71.4</td>
+                            <td>1245.1</td>
+                            <td>1245.1</td>
+                            <td>0.41</td>
+                            <td>5.57</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">Spatio</td>
+                            <td>63.43</td>
                             <td>0.06</td>
-                            <td>5.10</td>
+                            <td>0.06</td>
+                            <td>0.06</td>
+                            <td>0.2</td>
+                            <td>0.3</td>
+                            <td>1257.3</td>
+                            <td>1257.3</td>
+                            <td>0.44</td>
+                            <td>5.55</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>0.12</td>
+                            <td>8273.37</td>
+                            <td>9786.29</td>
+                            <td>9984.26</td>
+                            <td>65.2</td>
+                            <td>85.2</td>
+                            <td>889.5</td>
+                            <td>1083.2</td>
+                            <td>1851.7</td>
+                            <td>44.49</td>
                         </tr>
                         
                         <tr>
                             <td class="operation-cell">Point-in-Polygon</td>
                             <td class="system-cell">SpatiaLite</td>
-                            <td>284.44</td>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0.1</td>
+                            <td>154.55</td>
+                            <td>0.02</td>
+                            <td>0.02</td>
+                            <td>0.02</td>
+                            <td>0.2</td>
                             <td>0.3</td>
-                            <td>28.3</td>
-                            <td>28.3</td>
-                            <td>0.04</td>
-                            <td>5.07</td>
+                            <td>143.8</td>
+                            <td>143.8</td>
+                            <td>0.17</td>
+                            <td>5.17</td>
                         </tr>
                         
                         <tr>
-                            <td class="operation-cell">Point-in-Polygon</td>
-                            <td class="system-cell">Spatio</td>
-                            <td>296.77</td>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SpatiaLite</td>
+                            <td>151.53</td>
+                            <td>0.08</td>
+                            <td>0.08</td>
+                            <td>0.08</td>
+                            <td>0.2</td>
+                            <td>0.4</td>
+                            <td>144</td>
+                            <td>144</td>
+                            <td>0.17</td>
+                            <td>5.16</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Data Ingestion</td>
+                            <td class="system-cell">SurrealDB</td>
                             <td>0</td>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0.1</td>
-                            <td>0.3</td>
-                            <td>25.3</td>
-                            <td>25.3</td>
-                            <td>0.03</td>
-                            <td>5.08</td>
+                            <td>176609.67</td>
+                            <td>229478.54</td>
+                            <td>235309.14</td>
+                            <td>65</td>
+                            <td>88.3</td>
+                            <td>1264.8</td>
+                            <td>1438.9</td>
+                            <td>59265.53</td>
+                            <td>44.53</td>
                         </tr>
                         
                         <tr>
                             <td class="operation-cell">Point-in-Polygon</td>
                             <td class="system-cell">SurrealDB</td>
-                            <td>217.55</td>
+                            <td>228.37</td>
                             <td>0.07</td>
-                            <td>0.09</td>
-                            <td>0.09</td>
-                            <td>0.2</td>
+                            <td>0.1</td>
+                            <td>0.1</td>
                             <td>0.3</td>
-                            <td>70.9</td>
-                            <td>71.1</td>
-                            <td>0.05</td>
-                            <td>5.10</td>
+                            <td>0.4</td>
+                            <td>550.6</td>
+                            <td>557.8</td>
+                            <td>0.12</td>
+                            <td>5.35</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="operation-cell">Distance Calculation</td>
+                            <td class="system-cell">SurrealDB</td>
+                            <td>27.04</td>
+                            <td>32.09</td>
+                            <td>38.19</td>
+                            <td>38.9</td>
+                            <td>0.9</td>
+                            <td>1.3</td>
+                            <td>697.9</td>
+                            <td>750.2</td>
+                            <td>1.07</td>
+                            <td>5.77</td>
                         </tr>
                         
                     </tbody>
@@ -528,29 +936,37 @@ h1 {
 
         <h2 style="text-align: center; color: #667eea; margin-top: 40px;">Performance Trends Across Datasets</h2>
         <p style="text-align: center; color: #666; margin-bottom: 30px;">
-            Click any operation to see how all systems scale across 10K datasets
+            Click any operation to see how all systems scale across 10K, 100K, 1M datasets
         </p>
 
         <div class="chart-links">
             <a href="operation_data_ingestion.html" class="chart-link">
                 <div class="icon">+</div>
                 <strong>Data Loading</strong><br>
-                <small>10K</small>
+                <small>10K → 100K → 1M</small>
             </a>
             <a href="operation_point_in_polygon.html" class="chart-link">
                 <div class="icon">*</div>
                 <strong>Point-in-Polygon</strong><br>
-                <small>10K</small>
+                <small>10K → 100K → 1M</small>
             </a>
             <a href="operation_distance_calculation.html" class="chart-link">
                 <div class="icon">~</div>
                 <strong>Distance Calculation</strong><br>
-                <small>10K</small>
+                <small>10K → 100K → 1M</small>
+            </a>
+        </div>
+
+        <div class="energy-section" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 12px; margin: 30px 0;">
+            <h2 style="color: white; margin: 0 0 15px 0;">Energy Consumption Analysis</h2>
+            <p style="margin: 0 0 20px 0;">View detailed energy efficiency metrics and comparisons</p>
+            <a href="energy.html" style="display: inline-block; background: white; color: #10b981; padding: 12px 30px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: transform 0.2s;">
+                View Energy Dashboard →
             </a>
         </div>
 
         <div class="footer">
-            <p>Generated from benchmark results. Dataset sizes: 10K records</p>
+            <p>Generated from benchmark results. Dataset sizes: 10K, 100K, 1M records</p>
             <p>Systems tested: SpatiaLite, Spatio, SurrealDB</p>
             <p style="margin-top: 20px; font-size: 12px;">
                 Data loaded from: <code>data.json</code> | Last updated: <span id="lastUpdated">Loading...</span>

@@ -229,18 +229,26 @@ All charts are saved to `results/charts/` and include:
 - **Dashboard** (`dashboard.html`) - Comprehensive per-dataset results with:
   - Per-Dataset Sections: Separate analysis for each dataset size
   - Quick Stats Cards: Best performers for each operation at each scale
-  - Detailed Metrics Tables: Complete performance data (throughput, latency, CPU, memory)
+  - Detailed Metrics Tables: Complete performance data (throughput, latency, CPU, memory, energy)
   - Winners Per Dataset: See which system excels at each scale
+  - Link to Energy Dashboard
+
+- **Energy Dashboard** (`energy.html`) - Dedicated energy analysis:
+  - Overall energy efficiency comparison
+  - Energy consumption by operation
+  - Energy scaling across dataset sizes
+  - Power consumption charts
+  - Detailed efficiency tables per system/operation/dataset
   
 - **Per-Operation Charts** - Individual scalability analysis:
   - `operation_data_ingestion.html`
-  - `operation_spatial_indexing.html`
   - `operation_point_in_polygon.html`
   - `operation_distance_calculation.html`
 
 ### Features
 
 - Per-Dataset Results: See comprehensive metrics for each dataset size
+- Energy Analysis: Dedicated dashboard for energy consumption and efficiency
 - Interactive: Hover for details, zoom, pan, download as images
 - Collapsible Tables: Expand detailed metrics on demand
 - Scalability Views: See how each system performs from 10K to 1M+ records
@@ -249,11 +257,12 @@ All charts are saved to `results/charts/` and include:
 ### Quick Access
 
 ```bash
-# Open dashboard directly
+# Using justfile
 just dashboard
 
 # Or manually
 open results/charts/dashboard.html
+open results/charts/energy.html
 ```
 
 ## Dataset Generation

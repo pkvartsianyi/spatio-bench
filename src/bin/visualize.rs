@@ -1,12 +1,12 @@
-use csv::ReaderBuilder;
+//! Visualization tool for generating interactive charts and dashboards from benchmark results
+
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
-use tera::{Context, Tera};
-use tiny_http::{Response, Server};
+use tera::{Context as TeraContext, Tera};
 
-#[derive(Debug, Deserialize, Serialize, Clone)]
+#[derive(Debug, Deserialize, Serialize)]
 struct BenchmarkResult {
     #[serde(rename = "System")]
     system: String,
@@ -19,7 +19,7 @@ struct BenchmarkResult {
     #[serde(rename = "Latency (ms)")]
     latency: f64,
     #[serde(rename = "Latency StdDev (ms)")]
-    latency_stddev: f64,
+    latency_std_dev: f64,
     #[serde(rename = "Latency P95 (ms)")]
     latency_p95: f64,
     #[serde(rename = "Latency P99 (ms)")]
@@ -33,12 +33,12 @@ struct BenchmarkResult {
     #[serde(rename = "Memory Peak (MB)")]
     memory_peak: f64,
     #[serde(rename = "Energy (J)")]
-    energy_joules: String,
+    energy: f64,
     #[serde(rename = "Avg Power (W)")]
-    avg_power_watts: String,
+    avg_power: f64,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize)]
 struct DatasetAnalysis {
     dataset_size: usize,
     dataset_size_formatted: String,
@@ -55,7 +55,7 @@ struct DatasetAnalysis {
     operation_results: Vec<OperationResult>,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize)]
 struct OperationResult {
     operation: String,
     system: String,
@@ -67,46 +67,62 @@ struct OperationResult {
     memory_peak: f64,
     cpu_avg: f64,
     cpu_peak: f64,
-    energy_joules: String,
-    avg_power_watts: String,
+    energy_joules: f64,
+    avg_power_watts: f64,
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
 
     if args.len() > 1 && args[1] == "serve" {
-        return serve_charts();
+        serve()?;
+    } else {
+        generate()?;
     }
 
-    let csv_path = PathBuf::from("results/benchmark_results.csv");
+    Ok(())
+}
 
-    if !csv_path.exists() {
-        eprintln!("Error: benchmark_results.csv not found in results/");
-        eprintln!("Please run the benchmark first: cargo run --release");
-        std::process::exit(1);
-    }
-
-    println!("Loading benchmark results...");
-    let results = load_results(&csv_path)?;
-    println!("Loaded {} results", results.len());
-
-    let output_dir = PathBuf::from("results/charts");
-    fs::create_dir_all(&output_dir)?;
-
+fn generate() -> Result<()> {
     println!("Generating visualization files...");
 
+    // Read benchmark results
+    let csv_path = "results/benchmark_results.csv";
+    let results = read_csv(csv_path)?;
+
+    // Create output directory
+    let output_dir = "results/charts";
+    fs::create_dir_all(output_dir)?;
+
+    // Initialize Tera template engine
+    let mut tera = Tera::new("templates/**/*.tera")?;
+    tera.autoescape_on(vec![]);
+
+    // Generate data.json
     println!("Creating data.json");
-    let data_json = serde_json::to_string_pretty(&results)?;
-    fs::write(output_dir.join("data.json"), data_json)?;
+    generate_data_json(&results, output_dir)?;
 
+    // Analyze results per dataset
+    let datasets = analyze_per_dataset(&results);
+
+    // Get unique systems and dataset sizes
+    let systems: Vec<String> = get_unique_systems(&results);
+    let dataset_sizes: Vec<usize> = get_unique_sizes(&results);
+
+    // Generate per-operation charts
     println!("Generating per-operation charts");
-    generate_per_operation_charts(&results, &output_dir)?;
+    generate_operation_pages(&tera, &results, &systems, &dataset_sizes, output_dir)?;
 
+    // Generate main dashboard
     println!("Generating dashboard");
-    generate_dashboard(&results, &output_dir)?;
+    generate_dashboard(&tera, &datasets, &systems, &dataset_sizes, output_dir)?;
+
+    // Generate energy dashboard
+    println!("Generating energy dashboard");
+    generate_energy_dashboard(&tera, &datasets, &results, output_dir)?;
 
     println!("\nCharts generated successfully");
-    println!("Output directory: {}", output_dir.display());
+    println!("Output directory: {}", output_dir);
     println!("\nTo view charts, run:");
     println!("   just serve");
     println!("   or");
@@ -116,445 +132,124 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn serve_charts() -> Result<(), Box<dyn std::error::Error>> {
-    let server = Server::http("127.0.0.1:8000").map_err(|e| {
-        format!(
-            "Failed to start server on port 8000: {}. Is another server running?",
-            e
-        )
-    })?;
+fn serve() -> Result<()> {
+    use tiny_http::{Response, Server};
 
-    println!("Starting server...");
-    println!("Serving from: results/charts/");
-    println!("\nServer running at: http://localhost:8000");
-    println!("Dashboard: http://localhost:8000/");
-    println!("\nPress Ctrl+C to stop\n");
-
-    let base_path = PathBuf::from("results/charts");
+    let server = Server::http("0.0.0.0:8000").unwrap();
+    println!("Starting web server at http://localhost:8000/");
+    println!("Press Ctrl+C to stop");
 
     for request in server.incoming_requests() {
-        let url_path = request.url();
-
-        // Default to dashboard.html
-        let file_path = if url_path == "/" || url_path.is_empty() {
-            base_path.join("dashboard.html")
+        let url = request.url().to_string();
+        let path = if url == "/" || url == "" {
+            "results/charts/dashboard.html"
         } else {
-            base_path.join(url_path.trim_start_matches('/'))
+            &format!("results/charts{}", url)
         };
 
-        if !file_path.starts_with(&base_path) {
-            let response = Response::from_string("403 Forbidden").with_status_code(403);
-            let _ = request.respond(response);
-            continue;
-        }
+        let response = if let Ok(content) = fs::read(path) {
+            let content_type = if path.ends_with(".html") {
+                "text/html"
+            } else if path.ends_with(".json") {
+                "application/json"
+            } else if path.ends_with(".css") {
+                "text/css"
+            } else if path.ends_with(".js") {
+                "application/javascript"
+            } else {
+                "application/octet-stream"
+            };
 
-        if file_path.exists() && file_path.is_file() {
-            match fs::read(&file_path) {
-                Ok(contents) => {
-                    let content_type = get_content_type(&file_path);
-                    let response = Response::from_data(contents).with_header(
-                        tiny_http::Header::from_bytes(
-                            &b"Content-Type"[..],
-                            content_type.as_bytes(),
-                        )
-                        .unwrap(),
-                    );
-                    let _ = request.respond(response);
-                }
-                Err(_) => {
-                    let response =
-                        Response::from_string("500 Internal Server Error").with_status_code(500);
-                    let _ = request.respond(response);
-                }
-            }
+            Response::from_data(content).with_header(
+                tiny_http::Header::from_bytes(&b"Content-Type"[..], content_type.as_bytes())
+                    .unwrap(),
+            )
         } else {
-            let response = Response::from_string("404 Not Found").with_status_code(404);
-            let _ = request.respond(response);
-        }
+            Response::from_string("404 Not Found").with_status_code(404)
+        };
+
+        let _ = request.respond(response);
     }
 
     Ok(())
 }
 
-fn get_content_type(path: &Path) -> String {
-    match path.extension().and_then(|s| s.to_str()) {
-        Some("html") => "text/html; charset=utf-8",
-        Some("json") => "application/json",
-        Some("js") => "application/javascript",
-        Some("css") => "text/css",
-        Some("png") => "image/png",
-        Some("jpg") | Some("jpeg") => "image/jpeg",
-        Some("svg") => "image/svg+xml",
-        _ => "application/octet-stream",
-    }
-    .to_string()
-}
-
-fn load_results(path: &PathBuf) -> Result<Vec<BenchmarkResult>, Box<dyn std::error::Error>> {
-    let mut reader = ReaderBuilder::new().from_path(path)?;
+fn read_csv(path: &str) -> Result<Vec<BenchmarkResult>> {
+    let mut reader = csv::Reader::from_path(path)?;
     let mut results = Vec::new();
 
-    for result in reader.deserialize() {
-        let record: BenchmarkResult = result?;
-        results.push(record);
+    for record in reader.deserialize() {
+        let result: BenchmarkResult = record?;
+        results.push(result);
     }
 
     Ok(results)
 }
 
-fn generate_per_operation_charts(
-    results: &[BenchmarkResult],
-    output_dir: &PathBuf,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let tera = match Tera::new("templates/**/*.tera") {
-        Ok(t) => t,
-        Err(e) => {
-            eprintln!("Template parsing error: {}", e);
-            return Err(Box::new(e));
-        }
-    };
-
-    let dataset_sizes = get_unique_dataset_sizes(results);
-    let systems = get_unique_systems(results);
-    let dataset_sizes_formatted = format_dataset_sizes(&dataset_sizes);
-
-    let dataset_sizes_json: Vec<String> = dataset_sizes.iter().map(|s| s.to_string()).collect();
-    let dataset_sizes_js = format!("[{}]", dataset_sizes_json.join(", "));
-
-    let systems_json: Vec<String> = systems.iter().map(|s| format!("'{}'", s)).collect();
-    let systems_js = format!("[{}]", systems_json.join(", "));
-
-    let x_axis_labels: Vec<String> = dataset_sizes
-        .iter()
-        .map(|s| {
-            if *s >= 1_000_000 {
-                format!("'{}M'", s / 1_000_000)
-            } else if *s >= 1_000 {
-                format!("'{}K'", s / 1_000)
-            } else {
-                format!("'{}'", s)
-            }
-        })
-        .collect();
-    let x_axis_labels_js = format!("[{}]", x_axis_labels.join(", "));
-
-    let operations = vec![
-        ("Data Ingestion", "data_ingestion"),
-        ("Point-in-Polygon", "point_in_polygon"),
-        ("Distance Calculation", "distance_calculation"),
-    ];
-
-    for (operation_name, operation_id) in &operations {
-        let mut context = Context::new();
-        context.insert("operation_name", operation_name);
-        context.insert("dataset_sizes_formatted", &dataset_sizes_formatted);
-        context.insert("systems_js", &systems_js);
-        context.insert("dataset_sizes_js", &dataset_sizes_js);
-        context.insert("x_axis_labels_js", &x_axis_labels_js);
-
-        let html = tera.render("operation.html.tera", &context)?;
-        let filename = format!("operation_{}.html", operation_id);
-        fs::write(output_dir.join(&filename), html)?;
-    }
-
+fn generate_data_json(results: &[BenchmarkResult], output_dir: &str) -> Result<()> {
+    let json = serde_json::to_string_pretty(results)?;
+    fs::write(format!("{}/data.json", output_dir), json)?;
     Ok(())
-}
-
-fn generate_dashboard(
-    results: &[BenchmarkResult],
-    output_dir: &PathBuf,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let tera = match Tera::new("templates/**/*.tera") {
-        Ok(t) => t,
-        Err(e) => {
-            eprintln!("Template parsing error: {}", e);
-            return Err(Box::new(e));
-        }
-    };
-
-    let dataset_sizes = get_unique_dataset_sizes(results);
-    let systems = get_unique_systems(results);
-    let dataset_sizes_formatted = format_dataset_sizes(&dataset_sizes);
-    let dataset_sizes_arrow = format_dataset_sizes_arrow(&dataset_sizes);
-    let systems_formatted = systems.join(", ");
-
-    let per_dataset_analyses = analyze_per_dataset(results);
-
-    let mut context = Context::new();
-    context.insert("winner", &find_overall_winner(results));
-    context.insert("fastest_ingestion", &find_fastest_ingestion(results));
-    context.insert(
-        "ingestion_rate",
-        &format!("{:.2}", find_ingestion_rate(results)),
-    );
-    context.insert("best_query", &find_best_query_system(results));
-    context.insert("query_rate", &format!("{:.2}", find_query_rate(results)));
-    context.insert("lowest_memory", &find_lowest_memory_system(results));
-    context.insert("memory_avg", &format!("{:.1}", find_memory_avg(results)));
-    context.insert("dataset_sizes_formatted", &dataset_sizes_formatted);
-    context.insert("dataset_sizes_arrow", &dataset_sizes_arrow);
-    context.insert("systems_formatted", &systems_formatted);
-    context.insert("per_dataset_analyses", &per_dataset_analyses);
-    context.insert("systems", &systems);
-
-    let html = tera.render("dashboard.html.tera", &context)?;
-    fs::write(output_dir.join("dashboard.html"), html)?;
-
-    Ok(())
-}
-
-fn find_overall_winner(results: &[BenchmarkResult]) -> String {
-    let mut system_scores: HashMap<String, f64> = HashMap::new();
-
-    for result in results {
-        *system_scores.entry(result.system.clone()).or_insert(0.0) += result.throughput;
-    }
-
-    system_scores
-        .iter()
-        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
-        .map(|(system, _)| system.clone())
-        .unwrap_or_else(|| "N/A".to_string())
-}
-
-fn find_fastest_ingestion(results: &[BenchmarkResult]) -> String {
-    results
-        .iter()
-        .filter(|r| r.operation == "Data Ingestion" && r.dataset_size == 10000)
-        .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
-        .map(|r| r.system.clone())
-        .unwrap_or_else(|| "N/A".to_string())
-}
-
-fn find_ingestion_rate(results: &[BenchmarkResult]) -> f64 {
-    results
-        .iter()
-        .filter(|r| r.operation == "Data Ingestion" && r.dataset_size == 10000)
-        .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
-        .map(|r| r.throughput)
-        .unwrap_or(0.0)
-}
-
-fn find_best_query_system(results: &[BenchmarkResult]) -> String {
-    let query_ops = vec!["Point-in-Polygon", "Distance Calculation"];
-    let mut system_avg: HashMap<String, Vec<f64>> = HashMap::new();
-
-    for result in results {
-        if query_ops.contains(&result.operation.as_str()) && result.dataset_size == 10000 {
-            system_avg
-                .entry(result.system.clone())
-                .or_insert_with(Vec::new)
-                .push(result.throughput);
-        }
-    }
-
-    let mut averages: Vec<(String, f64)> = system_avg
-        .iter()
-        .map(|(system, throughputs)| {
-            let avg = throughputs.iter().sum::<f64>() / throughputs.len() as f64;
-            (system.clone(), avg)
-        })
-        .collect();
-
-    averages.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    averages
-        .first()
-        .map(|(s, _)| s.clone())
-        .unwrap_or_else(|| "N/A".to_string())
-}
-
-fn find_query_rate(results: &[BenchmarkResult]) -> f64 {
-    let query_ops = vec!["Point-in-Polygon", "Distance Calculation"];
-    let mut system_avg: HashMap<String, Vec<f64>> = HashMap::new();
-
-    for result in results {
-        if query_ops.contains(&result.operation.as_str()) && result.dataset_size == 10000 {
-            system_avg
-                .entry(result.system.clone())
-                .or_insert_with(Vec::new)
-                .push(result.throughput);
-        }
-    }
-
-    let mut averages: Vec<f64> = system_avg
-        .values()
-        .map(|throughputs| throughputs.iter().sum::<f64>() / throughputs.len() as f64)
-        .collect();
-
-    averages.sort_by(|a, b| b.partial_cmp(a).unwrap());
-    averages.first().copied().unwrap_or(0.0)
-}
-
-fn find_lowest_memory_system(results: &[BenchmarkResult]) -> String {
-    let mut system_avg: HashMap<String, Vec<f64>> = HashMap::new();
-
-    for result in results {
-        system_avg
-            .entry(result.system.clone())
-            .or_insert_with(Vec::new)
-            .push(result.memory_avg);
-    }
-
-    let mut averages: Vec<(String, f64)> = system_avg
-        .iter()
-        .map(|(system, memories)| {
-            let avg = memories.iter().sum::<f64>() / memories.len() as f64;
-            (system.clone(), avg)
-        })
-        .collect();
-
-    averages.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
-    averages
-        .first()
-        .map(|(s, _)| s.clone())
-        .unwrap_or_else(|| "N/A".to_string())
-}
-
-fn find_memory_avg(results: &[BenchmarkResult]) -> f64 {
-    let mut system_avg: HashMap<String, Vec<f64>> = HashMap::new();
-
-    for result in results {
-        system_avg
-            .entry(result.system.clone())
-            .or_insert_with(Vec::new)
-            .push(result.memory_avg);
-    }
-
-    let mut averages: Vec<f64> = system_avg
-        .values()
-        .map(|memories| memories.iter().sum::<f64>() / memories.len() as f64)
-        .collect();
-
-    averages.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    averages.first().copied().unwrap_or(0.0)
-}
-
-fn get_unique_dataset_sizes(results: &[BenchmarkResult]) -> Vec<usize> {
-    let mut sizes: Vec<usize> = results
-        .iter()
-        .map(|r| r.dataset_size)
-        .collect::<std::collections::HashSet<_>>()
-        .into_iter()
-        .collect();
-    sizes.sort();
-    sizes
-}
-
-fn get_unique_systems(results: &[BenchmarkResult]) -> Vec<String> {
-    let mut systems: Vec<String> = results
-        .iter()
-        .map(|r| r.system.clone())
-        .collect::<std::collections::HashSet<_>>()
-        .into_iter()
-        .collect();
-    systems.sort();
-    systems
-}
-
-fn format_dataset_sizes(sizes: &[usize]) -> String {
-    sizes
-        .iter()
-        .map(|s| {
-            if *s >= 1_000_000 {
-                format!("{}M", s / 1_000_000)
-            } else if *s >= 1_000 {
-                format!("{}K", s / 1_000)
-            } else {
-                s.to_string()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-fn format_dataset_sizes_arrow(sizes: &[usize]) -> String {
-    sizes
-        .iter()
-        .map(|s| {
-            if *s >= 1_000_000 {
-                format!("{}M", s / 1_000_000)
-            } else if *s >= 1_000 {
-                format!("{}K", s / 1_000)
-            } else {
-                s.to_string()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" → ")
 }
 
 fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
-    let dataset_sizes = get_unique_dataset_sizes(results);
+    let sizes: Vec<usize> = get_unique_sizes(results);
     let mut analyses = Vec::new();
 
-    for &size in &dataset_sizes {
+    for &size in &sizes {
         let size_results: Vec<&BenchmarkResult> =
             results.iter().filter(|r| r.dataset_size == size).collect();
 
-        let fastest_ingestion = size_results
+        // Find best performers
+        let ingestion_results: Vec<&BenchmarkResult> = size_results
             .iter()
             .filter(|r| r.operation == "Data Ingestion")
-            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
-            .map(|r| (r.system.clone(), r.throughput))
-            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+            .copied()
+            .collect();
 
-        let best_pip = size_results
+        let pip_results: Vec<&BenchmarkResult> = size_results
             .iter()
             .filter(|r| r.operation == "Point-in-Polygon")
-            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
-            .map(|r| (r.system.clone(), r.throughput))
-            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+            .copied()
+            .collect();
 
-        let best_distance = size_results
+        let distance_results: Vec<&BenchmarkResult> = size_results
             .iter()
             .filter(|r| r.operation == "Distance Calculation")
+            .copied()
+            .collect();
+
+        let fastest_ingestion = ingestion_results
+            .iter()
             .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
             .map(|r| (r.system.clone(), r.throughput))
-            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+            .unwrap_or(("N/A".to_string(), 0.0));
 
-        let mut system_memory: HashMap<String, Vec<f64>> = HashMap::new();
-        for result in &size_results {
-            system_memory
-                .entry(result.system.clone())
-                .or_insert_with(Vec::new)
-                .push(result.memory_avg);
-        }
-
-        let lowest_memory = system_memory
+        let best_pip = pip_results
             .iter()
-            .map(|(system, memories)| {
-                let avg = memories.iter().sum::<f64>() / memories.len() as f64;
-                (system.clone(), avg)
-            })
-            .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
-            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
+            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
+            .map(|r| (r.system.clone(), r.throughput))
+            .unwrap_or(("N/A".to_string(), 0.0));
 
-        let mut system_energy: HashMap<String, Vec<f64>> = HashMap::new();
-        for result in &size_results {
-            if result.energy_joules != "N/A" {
-                if let Ok(energy) = result.energy_joules.parse::<f64>() {
-                    system_energy
-                        .entry(result.system.clone())
-                        .or_insert_with(Vec::new)
-                        .push(energy);
-                }
-            }
-        }
+        let best_distance = distance_results
+            .iter()
+            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
+            .map(|r| (r.system.clone(), r.throughput))
+            .unwrap_or(("N/A".to_string(), 0.0));
 
-        let lowest_energy = if system_energy.is_empty() {
-            ("N/A".to_string(), 0.0)
-        } else {
-            system_energy
-                .iter()
-                .map(|(system, energies)| {
-                    let total = energies.iter().sum::<f64>();
-                    (system.clone(), total)
-                })
-                .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
-                .unwrap_or_else(|| ("N/A".to_string(), 0.0))
-        };
+        let lowest_memory = size_results
+            .iter()
+            .min_by(|a, b| a.memory_avg.partial_cmp(&b.memory_avg).unwrap())
+            .map(|r| (r.system.clone(), r.memory_avg))
+            .unwrap_or(("N/A".to_string(), 0.0));
 
-        let mut operation_results: Vec<OperationResult> = size_results
+        let lowest_energy = size_results
+            .iter()
+            .min_by(|a, b| a.energy.partial_cmp(&b.energy).unwrap())
+            .map(|r| (r.system.clone(), r.energy))
+            .unwrap_or(("N/A".to_string(), 0.0));
+
+        let operation_results: Vec<OperationResult> = size_results
             .iter()
             .map(|r| OperationResult {
                 operation: r.operation.clone(),
@@ -567,28 +262,14 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
                 memory_peak: r.memory_peak,
                 cpu_avg: r.cpu_avg,
                 cpu_peak: r.cpu_peak,
-                energy_joules: r.energy_joules.clone(),
-                avg_power_watts: r.avg_power_watts.clone(),
+                energy_joules: r.energy,
+                avg_power_watts: r.avg_power,
             })
             .collect();
 
-        operation_results.sort_by(|a, b| {
-            a.operation
-                .cmp(&b.operation)
-                .then_with(|| a.system.cmp(&b.system))
-        });
-
-        let dataset_size_formatted = if size >= 1_000_000 {
-            format!("{}M", size / 1_000_000)
-        } else if size >= 1_000 {
-            format!("{}K", size / 1_000)
-        } else {
-            size.to_string()
-        };
-
         analyses.push(DatasetAnalysis {
             dataset_size: size,
-            dataset_size_formatted,
+            dataset_size_formatted: format_number(size),
             fastest_ingestion: fastest_ingestion.0,
             ingestion_throughput: fastest_ingestion.1,
             best_pip: best_pip.0,
@@ -604,4 +285,120 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
     }
 
     analyses
+}
+
+fn generate_operation_pages(
+    tera: &Tera,
+    _results: &[BenchmarkResult],
+    systems: &[String],
+    dataset_sizes: &[usize],
+    output_dir: &str,
+) -> Result<()> {
+    let operations = vec!["Data Ingestion", "Point-in-Polygon", "Distance Calculation"];
+
+    for operation in operations {
+        let mut context = TeraContext::new();
+        context.insert("operation_name", operation);
+        context.insert("systems_js", &format!("{:?}", systems));
+        context.insert("dataset_sizes_js", &format!("{:?}", dataset_sizes));
+
+        let x_labels: Vec<String> = dataset_sizes.iter().map(|s| format_number(*s)).collect();
+        context.insert("x_axis_labels_js", &format!("{:?}", x_labels));
+
+        let formatted_sizes: Vec<String> =
+            dataset_sizes.iter().map(|s| format_number(*s)).collect();
+        context.insert("dataset_sizes_formatted", &formatted_sizes.join(", "));
+
+        let html = tera.render("operation.html.tera", &context)?;
+
+        let filename = operation.to_lowercase().replace(" ", "_").replace("-", "_");
+        fs::write(format!("{}/operation_{}.html", output_dir, filename), html)?;
+    }
+
+    Ok(())
+}
+
+fn generate_dashboard(
+    tera: &Tera,
+    datasets: &[DatasetAnalysis],
+    systems: &[String],
+    dataset_sizes: &[usize],
+    output_dir: &str,
+) -> Result<()> {
+    let mut context = TeraContext::new();
+    context.insert("per_dataset_analyses", datasets);
+    context.insert("systems_formatted", &systems.join(", "));
+
+    let formatted_sizes: Vec<String> = dataset_sizes.iter().map(|s| format_number(*s)).collect();
+    context.insert("dataset_sizes_formatted", &formatted_sizes.join(", "));
+    context.insert("dataset_sizes_arrow", &formatted_sizes.join(" → "));
+
+    let html = tera.render("dashboard.html.tera", &context)?;
+    fs::write(format!("{}/dashboard.html", output_dir), html)?;
+
+    Ok(())
+}
+
+fn generate_energy_dashboard(
+    tera: &Tera,
+    datasets: &[DatasetAnalysis],
+    results: &[BenchmarkResult],
+    output_dir: &str,
+) -> Result<()> {
+    let mut context = TeraContext::new();
+    context.insert("datasets", datasets);
+    context.insert("per_dataset_analyses", datasets);
+
+    // Calculate total energy per system
+    let systems = get_unique_systems(results);
+    let mut system_totals: HashMap<String, f64> = HashMap::new();
+
+    for system in &systems {
+        let total: f64 = results
+            .iter()
+            .filter(|r| &r.system == system)
+            .map(|r| r.energy)
+            .sum();
+        system_totals.insert(system.clone(), total);
+    }
+
+    context.insert("systems", &systems);
+    context.insert("system_totals", &system_totals);
+
+    let html = tera.render("energy.html.tera", &context)?;
+    fs::write(format!("{}/energy.html", output_dir), html)?;
+
+    Ok(())
+}
+
+fn get_unique_systems(results: &[BenchmarkResult]) -> Vec<String> {
+    let mut systems: Vec<String> = results
+        .iter()
+        .map(|r| r.system.clone())
+        .collect::<std::collections::HashSet<_>>()
+        .into_iter()
+        .collect();
+    systems.sort();
+    systems
+}
+
+fn get_unique_sizes(results: &[BenchmarkResult]) -> Vec<usize> {
+    let mut sizes: Vec<usize> = results
+        .iter()
+        .map(|r| r.dataset_size)
+        .collect::<std::collections::HashSet<_>>()
+        .into_iter()
+        .collect();
+    sizes.sort();
+    sizes
+}
+
+fn format_number(n: usize) -> String {
+    if n >= 1_000_000 {
+        format!("{}M", n / 1_000_000)
+    } else if n >= 1_000 {
+        format!("{}K", n / 1_000)
+    } else {
+        n.to_string()
+    }
 }

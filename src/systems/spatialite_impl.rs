@@ -1,7 +1,5 @@
-
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
-use crate::OperationType;
 use anyhow::{Context, Result};
 use geo_types::{Point, Polygon};
 use rusqlite::{params, Connection};
@@ -16,7 +14,6 @@ impl GeoSystem for SpatiaLiteSystem {
     fn new() -> Result<Self> {
         let conn =
             Connection::open_in_memory().context("Failed to create in-memory SQLite database")?;
-
 
         conn.execute(
             "CREATE TABLE IF NOT EXISTS spatial_points (
@@ -159,26 +156,6 @@ impl GeoSystem for SpatiaLiteSystem {
         Ok((count, duration))
     }
 
-    fn memory_usage(&self) -> Result<u64> {
-        let mut stmt = self
-            .conn
-            .prepare("PRAGMA page_count")
-            .context("Failed to prepare page_count query")?;
-        let page_count: i64 = stmt
-            .query_row([], |row| row.get(0))
-            .context("Failed to get page_count")?;
-
-        let mut stmt = self
-            .conn
-            .prepare("PRAGMA page_size")
-            .context("Failed to prepare page_size query")?;
-        let page_size: i64 = stmt
-            .query_row([], |row| row.get(0))
-            .context("Failed to get page_size")?;
-
-        Ok((page_count * page_size) as u64)
-    }
-
     fn cleanup(&mut self) -> Result<()> {
         self.conn
             .execute(&format!("DROP TABLE IF EXISTS {}", self.table_name), [])
@@ -197,21 +174,6 @@ impl GeoSystem for SpatiaLiteSystem {
             .context("Failed to recreate table")?;
 
         Ok(())
-    }
-
-    fn operation_details(&self, operation: OperationType) -> Option<String> {
-        match operation {
-            OperationType::DataIngestion => Some(
-                "Bulk INSERT with transaction batching, then CREATE INDEX for spatial indexing"
-                    .to_string(),
-            ),
-            OperationType::PointInPolygon => {
-                Some("Bounding box filter + ray casting algorithm".to_string())
-            }
-            OperationType::DistanceCalculation => {
-                Some("Manual Haversine formula implementation".to_string())
-            }
-        }
     }
 }
 
@@ -236,7 +198,7 @@ fn point_in_polygon_check(x: f64, y: f64, polygon_coords: &[geo_types::Coord<f64
 }
 
 fn haversine_distance(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
-    const EARTH_RADIUS: f64 = 6371000.0; 
+    const EARTH_RADIUS: f64 = 6371000.0;
 
     let d_lat = (lat2 - lat1).to_radians();
     let d_lon = (lon2 - lon1).to_radians();

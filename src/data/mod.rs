@@ -1,4 +1,3 @@
-
 pub mod generator;
 pub mod types;
 
@@ -6,9 +5,9 @@ pub use generator::DatasetGenerator;
 pub use types::*;
 
 use anyhow::Result;
-use geo_types::{LineString, Point, Polygon};
+use geo_types::{Point, Polygon};
 use geojson::{Feature, FeatureCollection, Geometry, Value};
-use rand::{Rng, SeedableRng};
+
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::Write;
@@ -44,7 +43,6 @@ pub enum DistributionType {
 pub struct Dataset {
     pub points: Vec<Point<f64>>,
     pub polygons: Vec<Polygon<f64>>,
-    pub linestrings: Vec<LineString<f64>>,
     pub metadata: DatasetMetadata,
 }
 
@@ -120,39 +118,5 @@ impl Dataset {
         let mut file = File::create(path)?;
         file.write_all(json.as_bytes())?;
         Ok(())
-    }
-
-    pub fn random_point(&self, seed: u64) -> Option<Point<f64>> {
-        if self.points.is_empty() {
-            return None;
-        }
-        let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-        let idx = rng.gen_range(0..self.points.len());
-        Some(self.points[idx])
-    }
-
-    pub fn random_polygon(&self, seed: u64) -> Option<Polygon<f64>> {
-        if self.polygons.is_empty() {
-            return None;
-        }
-        let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-        let idx = rng.gen_range(0..self.polygons.len());
-        Some(self.polygons[idx].clone())
-    }
-
-    pub fn random_point_pairs(&self, count: usize, seed: u64) -> Vec<(Point<f64>, Point<f64>)> {
-        let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-        let mut pairs = Vec::with_capacity(count);
-
-        for _ in 0..count {
-            if self.points.len() < 2 {
-                break;
-            }
-            let idx1 = rng.gen_range(0..self.points.len());
-            let idx2 = rng.gen_range(0..self.points.len());
-            pairs.push((self.points[idx1], self.points[idx2]));
-        }
-
-        pairs
     }
 }

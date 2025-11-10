@@ -1,4 +1,3 @@
-
 use super::{Dataset, DatasetConfig, DatasetMetadata, DistributionType};
 use anyhow::Result;
 use chrono::Utc;
@@ -24,8 +23,7 @@ impl DatasetGenerator {
 
     pub fn generate(&mut self) -> Result<Dataset> {
         let points = self.generate_points(self.config.size);
-        let polygons = self.generate_polygons(10); 
-        let linestrings = self.generate_linestrings(self.config.size / 50); 
+        let polygons = self.generate_polygons(10);
 
         let metadata = DatasetMetadata {
             size: self.config.size,
@@ -37,7 +35,6 @@ impl DatasetGenerator {
         Ok(Dataset {
             points,
             polygons,
-            linestrings,
             metadata,
         })
     }
@@ -164,33 +161,5 @@ impl DatasetGenerator {
         }
 
         polygons
-    }
-
-    fn generate_linestrings(&mut self, count: usize) -> Vec<LineString<f64>> {
-        let (min_lon, min_lat, max_lon, max_lat) = self.config.bounds;
-        let mut linestrings = Vec::with_capacity(count);
-
-        for _ in 0..count {
-            let num_points = self.rng.gen_range(3..=20);
-            let mut coords = Vec::with_capacity(num_points);
-
-            let mut lon = self.rng.gen_range(min_lon..max_lon);
-            let mut lat = self.rng.gen_range(min_lat..max_lat);
-            coords.push(Coord { x: lon, y: lat });
-
-            for _ in 1..num_points {
-                let step = self.rng.gen_range(0.1..1.0);
-                let angle = self.rng.gen_range(0.0..(2.0 * std::f64::consts::PI));
-
-                lon = (lon + step * angle.cos()).clamp(min_lon, max_lon);
-                lat = (lat + step * angle.sin()).clamp(min_lat, max_lat);
-
-                coords.push(Coord { x: lon, y: lat });
-            }
-
-            linestrings.push(LineString::from(coords));
-        }
-
-        linestrings
     }
 }

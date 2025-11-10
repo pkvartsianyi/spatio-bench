@@ -1,10 +1,7 @@
-
 pub mod collector;
-pub mod monitor;
 pub mod stats;
 
 pub use collector::MetricsCollector;
-pub use monitor::SystemMonitor;
 pub use stats::Statistics;
 
 use serde::{Deserialize, Serialize};
@@ -152,34 +149,6 @@ pub struct MetricsSample {
     pub cpu_percent: f64,
     pub memory_bytes: u64,
     pub power_watts: Option<f64>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AggregatedMetrics {
-    pub mean: PerformanceMetrics,
-    pub std_dev: MetricsStdDev,
-    pub min: PerformanceMetrics,
-    pub max: PerformanceMetrics,
-    pub num_runs: usize,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MetricsStdDev {
-    pub throughput: f64,
-    pub latency: f64,
-    pub cpu_avg: f64,
-    pub memory_avg: f64,
-}
-
-impl Default for MetricsStdDev {
-    fn default() -> Self {
-        Self {
-            throughput: 0.0,
-            latency: 0.0,
-            cpu_avg: 0.0,
-            memory_avg: 0.0,
-        }
-    }
 }
 
 pub fn bytes_to_mb(bytes: u64) -> f64 {

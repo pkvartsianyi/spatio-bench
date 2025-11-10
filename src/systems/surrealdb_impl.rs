@@ -1,7 +1,5 @@
-
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
-use crate::OperationType;
 use anyhow::{Context, Result};
 use geo_types::{Point, Polygon};
 use serde::{Deserialize, Serialize};
@@ -216,26 +214,6 @@ impl GeoSystem for SurrealDBSystem {
         Ok((count, duration))
     }
 
-    fn memory_usage(&self) -> Result<u64> {
-        let estimated = tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(async {
-                let query = format!("SELECT count() FROM {} GROUP ALL", self.table);
-
-                let mut response = self
-                    .db
-                    .query(&query)
-                    .await
-                    .context("Failed to count records")?;
-
-                let count: Option<usize> = response.take(0).ok().flatten();
-
-                Ok::<u64, anyhow::Error>(count.unwrap_or(0) as u64 * 100)
-            })
-        })?;
-
-        Ok(estimated)
-    }
-
     fn cleanup(&mut self) -> Result<()> {
         tokio::task::block_in_place(|| {
             tokio::runtime::Handle::current().block_on(async {
@@ -250,20 +228,5 @@ impl GeoSystem for SurrealDBSystem {
         })?;
 
         Ok(())
-    }
-
-    fn operation_details(&self, operation: OperationType) -> Option<String> {
-        match operation {
-            OperationType::DataIngestion => Some(
-                "Individual record creation via SDK, then DEFINE INDEX for spatial indexing"
-                    .to_string(),
-            ),
-            OperationType::PointInPolygon => {
-                Some("Bounding box query with ray casting containment".to_string())
-            }
-            OperationType::DistanceCalculation => {
-                Some("Haversine distance via geo::distance()".to_string())
-            }
-        }
     }
 }

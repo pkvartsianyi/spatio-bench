@@ -1,10 +1,8 @@
-
 use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
-use crate::OperationType;
 use anyhow::{Context, Result};
 use geo_types::{Point, Polygon};
-use spatio::prelude::*;
+use spatio::Spatio;
 use std::time::Duration;
 
 pub struct SpatioSystem {
@@ -88,31 +86,8 @@ impl GeoSystem for SpatioSystem {
         Ok((count, duration))
     }
 
-    fn memory_usage(&self) -> Result<u64> {
-        let stats = self.db.stats();
-
-        let estimated_memory = stats.key_count as u64 * 64;
-
-        Ok(estimated_memory)
-    }
-
     fn cleanup(&mut self) -> Result<()> {
         self.db = Spatio::memory().context("Failed to recreate Spatio database")?;
         Ok(())
-    }
-
-    fn operation_details(&self, operation: OperationType) -> Option<String> {
-        match operation {
-            OperationType::DataIngestion => Some(
-                "Uses insert_point() with incremental R-tree indexing during insertion".to_string(),
-            ),
-            OperationType::PointInPolygon => {
-                Some("Uses query_within_polygon() with coordinate array".to_string())
-            }
-
-            OperationType::DistanceCalculation => {
-                Some("Uses distance_between() with Haversine metric".to_string())
-            }
-        }
     }
 }

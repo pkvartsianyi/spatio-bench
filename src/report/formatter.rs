@@ -123,7 +123,6 @@ impl ResultFormatter {
     pub fn format_csv(report: &BenchmarkReport) -> Result<String> {
         let mut wtr = csv::Writer::from_writer(vec![]);
 
-        // Write header
         wtr.write_record(&[
             "System",
             "Operation",
@@ -137,10 +136,24 @@ impl ResultFormatter {
             "CPU Peak (%)",
             "Memory Avg (MB)",
             "Memory Peak (MB)",
+            "Energy (J)",
+            "Avg Power (W)",
         ])?;
 
-        // Write data
         for result in &report.results {
+            let energy_joules = result
+                .metrics
+                .energy
+                .as_ref()
+                .map(|e| format!("{:.2}", e.total_joules))
+                .unwrap_or_else(|| "N/A".to_string());
+            let avg_power = result
+                .metrics
+                .energy
+                .as_ref()
+                .map(|e| format!("{:.2}", e.average_watts))
+                .unwrap_or_else(|| "N/A".to_string());
+
             wtr.write_record(&[
                 result.system.to_string(),
                 result.operation.to_string(),
@@ -154,6 +167,8 @@ impl ResultFormatter {
                 format!("{:.2}", result.metrics.cpu.peak_percent),
                 format!("{:.2}", result.metrics.memory.average_mb),
                 format!("{:.2}", result.metrics.memory.peak_mb),
+                energy_joules,
+                avg_power,
             ])?;
         }
 

@@ -273,8 +273,10 @@ impl GeoSystem for SurrealDBSystem {
 
     fn operation_details(&self, operation: OperationType) -> Option<String> {
         match operation {
-            OperationType::DataIngestion => Some("Individual record creation via SDK".to_string()),
-            OperationType::SpatialIndexing => Some("B-tree indexes on lon/lat columns".to_string()),
+            OperationType::DataIngestion => Some(
+                "Individual record creation via SDK, then DEFINE INDEX for spatial indexing"
+                    .to_string(),
+            ),
             OperationType::PointInPolygon => {
                 Some("Bounding box query with ray casting containment".to_string())
             }

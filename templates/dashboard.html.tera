@@ -114,24 +114,6 @@
             font-weight: 500;
         }
 
-        .results-table .highlight-best {
-            background: #fffacd;
-            font-weight: bold;
-        }
-
-        .metric-good {
-            color: #10b981;
-            font-weight: 600;
-        }
-
-        .metric-medium {
-            color: #f59e0b;
-        }
-
-        .metric-poor {
-            color: #ef4444;
-        }
-
         .summary-section {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -183,17 +165,17 @@
 </head>
 <body>
     <div class="container">
-        <h1>🗺️ Spatio-Bench Performance Dashboard</h1>
+        <h1>Spatio-Bench Performance Dashboard</h1>
         <p class="subtitle">Comprehensive Geospatial Database Benchmarking Results</p>
 
         <div class="summary-section">
-            <h2>📊 Benchmark Overview</h2>
+            <h2>Benchmark Overview</h2>
             <p><strong>Dataset Sizes:</strong> {{ dataset_sizes_formatted }} records</p>
             <p><strong>Systems Tested:</strong> {{ systems_formatted }}</p>
-            <p><strong>Operations:</strong> Data Ingestion, Spatial Indexing, Point-in-Polygon, Distance Calculation</p>
+            <p><strong>Operations:</strong> Data Loading (ingestion + indexing), Point-in-Polygon, Distance Calculation</p>
         </div>
 
-        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">🔍 Detailed Results Per Dataset</h2>
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">Detailed Results Per Dataset</h2>
         <p style="text-align: center; color: #666; margin-bottom: 30px;">
             Performance breakdown for each dataset size
         </p>
@@ -201,45 +183,45 @@
         {% for analysis in per_dataset_analyses %}
         <div class="dataset-section">
             <div class="dataset-header">
-                <div class="dataset-title">📦 Dataset: {{ analysis.dataset_size_formatted }} Records</div>
+                <div class="dataset-title">Dataset: {{ analysis.dataset_size_formatted }} Records</div>
                 <div class="dataset-size-badge">{{ analysis.dataset_size }} points</div>
             </div>
 
             <div class="mini-grid">
                 <div class="mini-card winner">
-                    <h4>⚡ Fastest Ingestion</h4>
+                    <h4>Fastest Data Loading</h4>
                     <div class="mini-value">{{ analysis.fastest_ingestion }}</div>
                     <div class="mini-label">{{ analysis.ingestion_throughput | round(precision=2) }} ops/s</div>
                 </div>
 
                 <div class="mini-card">
-                    <h4>🗂️ Best Indexing</h4>
-                    <div class="mini-value">{{ analysis.best_indexing }}</div>
-                    <div class="mini-label">{{ analysis.indexing_throughput | round(precision=2) }} ops/s</div>
-                </div>
-
-                <div class="mini-card">
-                    <h4>📍 Best Point-in-Polygon</h4>
+                    <h4>Best Point-in-Polygon</h4>
                     <div class="mini-value">{{ analysis.best_pip }}</div>
                     <div class="mini-label">{{ analysis.pip_throughput | round(precision=2) }} ops/s</div>
                 </div>
 
                 <div class="mini-card">
-                    <h4>📏 Best Distance Calc</h4>
+                    <h4>Best Distance Calc</h4>
                     <div class="mini-value">{{ analysis.best_distance }}</div>
                     <div class="mini-label">{{ analysis.distance_throughput | round(precision=2) }} ops/s</div>
                 </div>
 
                 <div class="mini-card">
-                    <h4>💾 Lowest Memory</h4>
+                    <h4>Lowest Memory</h4>
                     <div class="mini-value">{{ analysis.lowest_memory }}</div>
                     <div class="mini-label">{{ analysis.memory_avg | round(precision=1) }} MB avg</div>
+                </div>
+
+                <div class="mini-card">
+                    <h4>Lowest Energy</h4>
+                    <div class="mini-value">{{ analysis.lowest_energy }}</div>
+                    <div class="mini-label">{{ analysis.energy_joules | round(precision=2) }} J total</div>
                 </div>
             </div>
 
             <div class="toggle-section">
                 <button class="toggle-btn" onclick="toggleTable('table-{{ analysis.dataset_size }}')">
-                    📋 Show/Hide Detailed Metrics
+                    Show/Hide Detailed Metrics
                 </button>
             </div>
 
@@ -257,6 +239,8 @@
                             <th>CPU Peak<br/>(%)</th>
                             <th>Memory Avg<br/>(MB)</th>
                             <th>Memory Peak<br/>(MB)</th>
+                            <th>Energy<br/>(J)</th>
+                            <th>Avg Power<br/>(W)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -272,6 +256,8 @@
                             <td>{{ result.cpu_peak | round(precision=1) }}</td>
                             <td>{{ result.memory_avg | round(precision=1) }}</td>
                             <td>{{ result.memory_peak | round(precision=1) }}</td>
+                            <td>{{ result.energy_joules }}</td>
+                            <td>{{ result.avg_power_watts }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -280,36 +266,31 @@
         </div>
         {% endfor %}
 
-        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">📊 Performance Trends Across Datasets</h2>
+        <h2 style="text-align: center; color: #667eea; margin-top: 40px;">Performance Trends Across Datasets</h2>
         <p style="text-align: center; color: #666; margin-bottom: 30px;">
             Click any operation to see how all systems scale across {{ dataset_sizes_formatted }} datasets
         </p>
 
         <div class="chart-links">
             <a href="operation_data_ingestion.html" class="chart-link">
-                <div class="icon">📥</div>
-                <strong>Data Ingestion</strong><br>
-                <small>{{ dataset_sizes_arrow }}</small>
-            </a>
-            <a href="operation_spatial_indexing.html" class="chart-link">
-                <div class="icon">🗂️</div>
-                <strong>Spatial Indexing</strong><br>
+                <div class="icon">+</div>
+                <strong>Data Loading</strong><br>
                 <small>{{ dataset_sizes_arrow }}</small>
             </a>
             <a href="operation_point_in_polygon.html" class="chart-link">
-                <div class="icon">📍</div>
+                <div class="icon">*</div>
                 <strong>Point-in-Polygon</strong><br>
                 <small>{{ dataset_sizes_arrow }}</small>
             </a>
             <a href="operation_distance_calculation.html" class="chart-link">
-                <div class="icon">📏</div>
+                <div class="icon">~</div>
                 <strong>Distance Calculation</strong><br>
                 <small>{{ dataset_sizes_arrow }}</small>
             </a>
         </div>
 
         <div class="footer">
-            <p>Generated from benchmark results • Dataset sizes: {{ dataset_sizes_formatted }} records</p>
+            <p>Generated from benchmark results. Dataset sizes: {{ dataset_sizes_formatted }} records</p>
             <p>Systems tested: {{ systems_formatted }}</p>
             <p style="margin-top: 20px; font-size: 12px;">
                 Data loaded from: <code>data.json</code> | Last updated: <span id="lastUpdated">Loading...</span>
@@ -318,7 +299,6 @@
     </div>
 
     <script>
-        // Load timestamp from data.json
         fetch('data.json')
             .then(response => response.json())
             .then(data => {
@@ -329,7 +309,6 @@
                 document.getElementById('lastUpdated').textContent = 'Error loading data';
             });
 
-        // Toggle table visibility
         function toggleTable(tableId) {
             const element = document.getElementById(tableId);
             if (element.classList.contains('expanded')) {
@@ -339,7 +318,6 @@
             }
         }
 
-        // Expand first dataset by default
         window.addEventListener('DOMContentLoaded', (event) => {
             const firstTable = document.querySelector('.collapsible-content');
             if (firstTable) {

@@ -217,10 +217,10 @@ impl GeoSystem for SpatiaLiteSystem {
 
     fn operation_details(&self, operation: OperationType) -> Option<String> {
         match operation {
-            OperationType::DataIngestion => {
-                Some("Bulk INSERT with transaction batching".to_string())
-            }
-            OperationType::SpatialIndexing => Some("B-tree indexes on lon/lat columns".to_string()),
+            OperationType::DataIngestion => Some(
+                "Bulk INSERT with transaction batching, then CREATE INDEX for spatial indexing"
+                    .to_string(),
+            ),
             OperationType::PointInPolygon => {
                 Some("Bounding box filter + ray casting algorithm".to_string())
             }

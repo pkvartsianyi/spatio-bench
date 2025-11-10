@@ -156,7 +156,7 @@ h1 {
     <div class="container">
         <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
         <h1>Point-in-Polygon</h1>
-        <p class="subtitle">Performance scalability across 10K, 100K, 1M dataset sizes</p>
+        <p class="subtitle">Performance scalability across 10K dataset sizes</p>
         <div id="chart">
             <div class="loading">Loading chart data...</div>
         </div>
@@ -178,7 +178,7 @@ h1 {
                 // Group by system (loaded dynamically from actual benchmark data)
                 const systems = ['SpatiaLite', 'Spatio', 'SurrealDB'];
                 const colors = {'Spatio': '#00D7FF', 'SpatiaLite': '#00FF87', 'SurrealDB': '#FFAF00'};
-                const sizes = [10000, 100000, 1000000];
+                const sizes = [10000];
 
                 const series = systems.map(system => {
                     const systemData = sizes.map(size => {
@@ -227,7 +227,7 @@ h1 {
                     },
                     xAxis: {
                         type: 'category',
-                        data: ['10K', '100K', '1M'],
+                        data: ['10K'],
                         name: 'Dataset Size'
                     },
                     yAxis: {

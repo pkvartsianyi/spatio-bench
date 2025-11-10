@@ -12,7 +12,7 @@ pub use types::*;
 use anyhow::Result;
 use geo_types::{LineString, Point, Polygon};
 use geojson::{Feature, FeatureCollection, Geometry, Value};
-use rand::Rng;
+use rand::{Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::Write;
@@ -148,29 +148,29 @@ impl Dataset {
         Ok(())
     }
 
-    /// Get a random point from the dataset
-    pub fn random_point(&self) -> Option<Point<f64>> {
+    /// Get a random point from the dataset using seeded RNG
+    pub fn random_point(&self, seed: u64) -> Option<Point<f64>> {
         if self.points.is_empty() {
             return None;
         }
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
         let idx = rng.gen_range(0..self.points.len());
         Some(self.points[idx])
     }
 
-    /// Get a random polygon from the dataset
-    pub fn random_polygon(&self) -> Option<Polygon<f64>> {
+    /// Get a random polygon from the dataset using seeded RNG
+    pub fn random_polygon(&self, seed: u64) -> Option<Polygon<f64>> {
         if self.polygons.is_empty() {
             return None;
         }
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
         let idx = rng.gen_range(0..self.polygons.len());
         Some(self.polygons[idx].clone())
     }
 
-    /// Get a batch of random point pairs for distance calculations
-    pub fn random_point_pairs(&self, count: usize) -> Vec<(Point<f64>, Point<f64>)> {
-        let mut rng = rand::thread_rng();
+    /// Get a batch of random point pairs for distance calculations using seeded RNG
+    pub fn random_point_pairs(&self, count: usize, seed: u64) -> Vec<(Point<f64>, Point<f64>)> {
+        let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
         let mut pairs = Vec::with_capacity(count);
 
         for _ in 0..count {

@@ -88,10 +88,8 @@ impl SystemType {
 /// Types of benchmark operations
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum OperationType {
-    /// Data ingestion/loading operation
+    /// Data ingestion and indexing (time to queryability)
     DataIngestion,
-    /// Spatial index creation
-    SpatialIndexing,
     /// Point-in-polygon containment query
     PointInPolygon,
     /// Batch distance calculation
@@ -102,7 +100,6 @@ impl fmt::Display for OperationType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             OperationType::DataIngestion => write!(f, "Data Ingestion"),
-            OperationType::SpatialIndexing => write!(f, "Spatial Indexing"),
             OperationType::PointInPolygon => write!(f, "Point-in-Polygon"),
             OperationType::DistanceCalculation => write!(f, "Distance Calculation"),
         }
@@ -113,7 +110,6 @@ impl OperationType {
     pub fn all() -> Vec<OperationType> {
         vec![
             OperationType::DataIngestion,
-            OperationType::SpatialIndexing,
             OperationType::PointInPolygon,
             OperationType::DistanceCalculation,
         ]
@@ -250,8 +246,11 @@ impl BenchmarkRunner {
         dataset: &data::Dataset,
     ) -> Result<std::time::Duration> {
         let duration = match operation {
-            OperationType::DataIngestion => system.ingest_data(dataset)?,
-            OperationType::SpatialIndexing => system.build_spatial_index()?,
+            OperationType::DataIngestion => {
+                let ingestion_time = system.ingest_data(dataset)?;
+                let indexing_time = system.build_spatial_index()?;
+                ingestion_time + indexing_time
+            }
             OperationType::PointInPolygon => {
                 // Query all polygons for more representative testing
                 let mut total_duration = std::time::Duration::default();

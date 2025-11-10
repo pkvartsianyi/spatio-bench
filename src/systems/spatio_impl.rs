@@ -29,7 +29,7 @@ impl GeoSystem for SpatioSystem {
 
     fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
         let (result, duration) = measure_time(|| -> Result<()> {
-            // Insert all points into Spatio
+            // Insert all points into Spatio (R-tree index built incrementally during insertion)
             for (idx, point) in dataset.points.iter().enumerate() {
                 let spatio_point = spatio::Point::new(point.x(), point.y());
                 let data = format!("point_{}", idx).into_bytes();
@@ -47,14 +47,9 @@ impl GeoSystem for SpatioSystem {
     }
 
     fn build_spatial_index(&mut self) -> Result<Duration> {
-        // Spatio automatically maintains spatial index (R-tree)
-        // No explicit index building needed, so this is essentially a no-op
-        let duration = measure_time(|| {
-            // The index is built incrementally during insertion
-            // We can just return immediately
-        })
-        .1;
-
+        // No-op: Spatio builds R-tree index incrementally during insertion
+        // This method exists for trait compatibility but does no work
+        let duration = measure_time(|| {}).1;
         Ok(duration)
     }
 
@@ -122,12 +117,8 @@ impl GeoSystem for SpatioSystem {
 
     fn operation_details(&self, operation: OperationType) -> Option<String> {
         match operation {
-            OperationType::DataIngestion => {
-                Some("Uses insert_point() with automatic R-tree indexing".to_string())
-            }
-            OperationType::SpatialIndexing => Some(
-                "R-tree index built automatically during insertion (no explicit build step)"
-                    .to_string(),
+            OperationType::DataIngestion => Some(
+                "Uses insert_point() with incremental R-tree indexing during insertion".to_string(),
             ),
             OperationType::PointInPolygon => {
                 Some("Uses query_within_polygon() with coordinate array".to_string())

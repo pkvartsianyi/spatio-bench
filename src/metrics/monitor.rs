@@ -1,28 +1,24 @@
-//! System resource monitoring for tracking CPU, memory, and other metrics during benchmarks
-
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use sysinfo::{Pid, System};
 
-/// System resource monitor that collects metrics in the background
 pub struct SystemMonitor {
     running: Arc<Mutex<bool>>,
     samples: Arc<Mutex<Vec<ResourceSample>>>,
     handle: Option<thread::JoinHandle<()>>,
 }
 
-/// A single sample of system resources
 #[derive(Debug, Clone)]
 pub struct ResourceSample {
     pub timestamp: Instant,
     pub cpu_percent: f64,
     pub memory_bytes: u64,
     pub virtual_memory_bytes: u64,
+    pub energy_joules: Option<f64>,
 }
 
 impl SystemMonitor {
-    /// Create a new system monitor
     pub fn new() -> Self {
         Self {
             running: Arc::new(Mutex::new(false)),
@@ -31,10 +27,9 @@ impl SystemMonitor {
         }
     }
 
-    /// Start monitoring in a background thread
     pub fn start(&mut self, sample_interval: Duration) {
         if self.handle.is_some() {
-            return; // Already running
+            return;
         }
 
         *self.running.lock().unwrap() = true;
@@ -48,7 +43,6 @@ impl SystemMonitor {
             let mut system = System::new_all();
 
             while *running.lock().unwrap() {
-                // Refresh process information
                 system.refresh_all();
 
                 let timestamp = Instant::now();
@@ -56,7 +50,6 @@ impl SystemMonitor {
                 let mut memory_bytes = 0;
                 let mut virtual_memory_bytes = 0;
 
-                // Get process-specific metrics
                 if let Some(process) = system.process(process_id) {
                     cpu_percent = process.cpu_usage() as f64;
                     memory_bytes = process.memory();
@@ -68,6 +61,7 @@ impl SystemMonitor {
                     cpu_percent,
                     memory_bytes,
                     virtual_memory_bytes,
+                    energy_joules: None,
                 });
 
                 thread::sleep(sample_interval);
@@ -77,7 +71,6 @@ impl SystemMonitor {
         self.handle = Some(handle);
     }
 
-    /// Stop monitoring and return collected samples
     pub fn stop(&mut self) -> Vec<ResourceSample> {
         *self.running.lock().unwrap() = false;
 
@@ -89,17 +82,14 @@ impl SystemMonitor {
         samples.clone()
     }
 
-    /// Check if the monitor is currently running
     pub fn is_running(&self) -> bool {
         *self.running.lock().unwrap()
     }
 
-    /// Get the current number of samples collected
     pub fn sample_count(&self) -> usize {
         self.samples.lock().unwrap().len()
     }
 
-    /// Clear all collected samples
     pub fn clear(&mut self) {
         self.samples.lock().unwrap().clear();
     }

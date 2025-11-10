@@ -1,11 +1,11 @@
-# Spatio-Bench: Comprehensive Geospatial Performance Benchmark Suite
+# Spatio-Bench: Geospatial Database Performance Benchmark
 
-A rigorous, reproducible benchmark framework for evaluating the relative efficiency of **Spatio** against **SpatiaLite** and **SurrealDB**, focusing on key resource consumption and speed metrics for geospatial operations.
+A rigorous, reproducible benchmark framework for evaluating geospatial database performance across Spatio, SpatiaLite, and SurrealDB.
 
 [![Rust](https://img.shields.io/badge/rust-1.90%2B-orange.svg)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## 🎯 Overview
+## Overview
 
 This benchmark suite provides comprehensive performance comparisons across three geospatial database systems:
 
@@ -13,24 +13,25 @@ This benchmark suite provides comprehensive performance comparisons across three
 - **SpatiaLite** - SQLite with spatial extensions
 - **SurrealDB** - Modern multi-model database with geo functions
 
-### Key Features
+### Features
 
-✅ **Reproducible** - Fixed seeds, controlled environments, multiple runs with statistical analysis
-✅ **Comprehensive** - Tests 5 core operations across multiple dataset sizes
-✅ **Resource-Aware** - Measures CPU, memory, throughput, and latency
-✅ **Production-Ready** - Detailed reports in Markdown, JSON, CSV, and HTML formats
-✅ **Configurable** - Flexible CLI for custom benchmark scenarios
+- Reproducible: Fixed seeds, controlled environments, multiple runs with statistical analysis
+- Comprehensive: Tests core operations across multiple dataset sizes
+- Resource-Aware: Measures CPU, memory, throughput, and latency
+- Production-Ready: Detailed reports in Markdown, JSON, CSV, and HTML formats
+- Configurable: Flexible CLI for custom benchmark scenarios
 
-## 📊 Benchmark Operations
+## Benchmark Operations
 
 The suite tests the following geospatial operations:
 
-1. **Data Ingestion** - Time and resources to load raw geospatial data
-2. **Spatial Indexing** - Index creation performance (R-tree or equivalent)
-3. **Point-in-Polygon** - Containment queries for complex polygons
-4. **Distance Calculation** - Batch distance computations (Haversine/Geodesic)
+1. **Data Loading** - Time to queryability (ingestion + indexing combined)
+2. **Point-in-Polygon** - Containment queries for complex polygons
+3. **Distance Calculation** - Batch distance computations (Haversine/Geodesic)
 
-## 🔬 Metrics Collected
+Note: Data Loading combines insertion and index creation into a single metric, measuring total time until the database is ready for queries. This provides a fair comparison across systems with different indexing strategies (e.g., Spatio builds indexes incrementally during insertion, while others build explicitly afterward).
+
+## Metrics Collected
 
 For each operation, the benchmark captures:
 
@@ -40,11 +41,11 @@ For each operation, the benchmark captures:
 | **Latency** | Mean, StdDev, Min, Max, P50, P95, P99 (ms) |
 | **CPU Usage** | Average and peak utilization (%) |
 | **Memory** | Average and peak consumption (MB) |
-| **Energy** | Total consumption in Joules (if supported) |
+| **Energy** | Total consumption in Joules (if available) |
 
-All metrics are collected over **5 runs** (after 1 warm-up) with mean and standard deviation reported.
+All metrics are collected over 5 runs (after 1 warm-up) with mean and standard deviation reported.
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -71,9 +72,9 @@ This runs benchmarks with default settings:
 - All systems (Spatio, SpatiaLite, SurrealDB)
 - Results saved to `./results/`
 
-## 🎯 Using Justfile (Recommended)
+## Using Justfile
 
-This project includes a `justfile` for simplified workflow management. Install [just](https://github.com/casey/just) if you haven't already:
+This project includes a `justfile` for simplified workflow management. Install [just](https://github.com/casey/just):
 
 ```bash
 # macOS
@@ -81,8 +82,6 @@ brew install just
 
 # Linux
 cargo install just
-
-# Or see: https://github.com/casey/just#installation
 ```
 
 ### Common Commands
@@ -91,7 +90,7 @@ cargo install just
 # Show all available commands
 just --list
 
-# Run quick benchmark and visualize (recommended for testing)
+# Run quick benchmark and visualize
 just quick
 
 # Run full benchmark and visualize
@@ -129,7 +128,7 @@ just bench-system "spatio"
 just check
 ```
 
-## 🛠️ Manual Usage
+## Manual Usage
 
 ### Command Line Options
 
@@ -176,7 +175,7 @@ cargo run --release -- \
   --output results_$(date +%Y%m%d)
 ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 spatio-bench/
@@ -184,32 +183,16 @@ spatio-bench/
 │   ├── lib.rs                 # Core library and benchmark runner
 │   ├── main.rs                # CLI application
 │   ├── data/                  # Dataset generation
-│   │   ├── mod.rs             # Dataset types and utilities
-│   │   ├── generator.rs       # Synthetic data generation
-│   │   └── types.rs           # Geographic types and regions
 │   ├── systems/               # System implementations
-│   │   ├── mod.rs             # GeoSystem trait
-│   │   ├── spatio_impl.rs     # Spatio implementation
-│   │   ├── spatialite_impl.rs # SpatiaLite implementation
-│   │   └── surrealdb_impl.rs  # SurrealDB implementation
 │   ├── metrics/               # Performance measurement
-│   │   ├── mod.rs             # Metrics types
-│   │   ├── collector.rs       # Metrics collection
-│   │   ├── monitor.rs         # System monitoring
-│   │   └── stats.rs           # Statistical analysis
 │   └── report/                # Result reporting
-│       ├── mod.rs             # Report types
-│       ├── analyzer.rs        # Results analysis
-│       ├── formatter.rs       # Output formatting
-│       └── writer.rs          # File writing
 ├── benches/                   # Criterion benchmarks
-│   └── geospatial_benchmark.rs
 ├── results/                   # Generated reports (gitignored)
 ├── Cargo.toml                 # Dependencies
 └── README.md                  # This file
 ```
 
-## 📈 Output Reports
+## Output Reports
 
 The benchmark generates four report formats:
 
@@ -225,7 +208,7 @@ Tabular data for spreadsheet analysis.
 ### 4. HTML (`benchmark_report.html`)
 Styled web page with visualizations.
 
-## 📊 Interactive Visualizations
+## Interactive Visualizations
 
 The benchmark suite includes a visualization tool that generates comprehensive per-dataset results and interactive charts.
 
@@ -244,32 +227,24 @@ cargo run --release --bin visualize
 All charts are saved to `results/charts/` and include:
 
 - **Dashboard** (`dashboard.html`) - Comprehensive per-dataset results with:
-  - **Per-Dataset Sections** - Separate analysis for each dataset size (10K, 100K, 1M, etc.)
-  - **Quick Stats Cards** - Best performers for each operation at each scale
-  - **Detailed Metrics Tables** - Complete performance data (throughput, latency, CPU, memory)
-  - **Winners Per Dataset** - See which system excels at each scale, not just averages
+  - Per-Dataset Sections: Separate analysis for each dataset size
+  - Quick Stats Cards: Best performers for each operation at each scale
+  - Detailed Metrics Tables: Complete performance data (throughput, latency, CPU, memory)
+  - Winners Per Dataset: See which system excels at each scale
   
-- **Per-Operation Charts** - Individual scalability analysis for each operation:
-  - `operation_data_ingestion.html` - Ingestion performance across dataset sizes
-  - `operation_spatial_indexing.html` - Index building scalability
-  - `operation_point_in_polygon.html` - PIP query performance
-  - `operation_distance_calculation.html` - Distance calculation scalability
+- **Per-Operation Charts** - Individual scalability analysis:
+  - `operation_data_ingestion.html`
+  - `operation_spatial_indexing.html`
+  - `operation_point_in_polygon.html`
+  - `operation_distance_calculation.html`
 
 ### Features
 
-- **Per-Dataset Results** - See comprehensive metrics for each dataset size, not averaged
-- **Interactive** - Hover for details, zoom, pan, download as images
-- **Collapsible Tables** - Expand detailed metrics on demand
-- **Scalability Views** - See how each system performs from 10K → 100K → 1M records
-- **Color-Coded** - Spatio (cyan), SpatiaLite (green), SurrealDB (orange)
-- **ECharts-Powered** - Professional, publication-ready visualizations
-
-### Dashboard Structure
-
-Each dataset size gets its own section showing:
-- 🏆 **Winners**: Best performer for each operation at that scale
-- 📊 **Detailed Table**: All metrics (throughput, latency P95/P99, CPU, memory) for every system/operation
-- 🔍 **Scale-Specific Insights**: Identify systems that excel at specific scales
+- Per-Dataset Results: See comprehensive metrics for each dataset size
+- Interactive: Hover for details, zoom, pan, download as images
+- Collapsible Tables: Expand detailed metrics on demand
+- Scalability Views: See how each system performs from 10K to 1M+ records
+- Color-Coded: Spatio (cyan), SpatiaLite (green), SurrealDB (orange)
 
 ### Quick Access
 
@@ -281,38 +256,7 @@ just dashboard
 open results/charts/dashboard.html
 ```
 
-For detailed documentation on the per-dataset results view, see [docs/PER_DATASET_RESULTS.md](docs/PER_DATASET_RESULTS.md).
-
-## 🔍 Example Output
-
-```
-═══════════════════════════════════════════════════════════════════════════════
-  BENCHMARK SUMMARY
-═══════════════════════════════════════════════════════════════════════════════
-
-Total Benchmarks: 45
-Total Duration: 1247.32s
-
-Overall Winner:
-  🏆 Spatio
-
-Winners by Operation:
-  • Data Ingestion: Spatio (125847.23 ops/s)
-  • Spatial Indexing: Spatio (2.34 ms)
-  • Point-in-Polygon: Spatio (45123.11 ops/s)
-  • Distance Calculation: SpatiaLite (98234.56 ops/s)
-
-Performance Ratios:
-  • Spatio/SpatiaLite: 2.34x
-  • Spatio/SurrealDB: 4.12x
-
-Key Insights:
-  💡 Spatio has the lowest average memory footprint across all operations
-  💡 Spatio demonstrates the most efficient CPU utilization
-  💡 All systems show consistent latency patterns across dataset sizes
-```
-
-## 🎨 Dataset Generation
+## Dataset Generation
 
 The benchmark generates synthetic geospatial data with configurable:
 
@@ -321,7 +265,7 @@ The benchmark generates synthetic geospatial data with configurable:
 - **Geographic Bounds**: Customizable regions (US, Europe, World, etc.)
 - **Reproducibility**: Fixed random seeds for consistency
 
-## ⚙️ Methodology
+## Methodology
 
 ### Environment Setup
 - Fixed hardware/VM configuration documented
@@ -343,7 +287,7 @@ The benchmark generates synthetic geospatial data with configurable:
 - Mean and standard deviation reported
 - Outlier detection and reporting
 
-## 🧪 Testing
+## Testing
 
 Run unit tests:
 ```bash
@@ -360,7 +304,7 @@ Run benchmarks with Criterion:
 cargo bench
 ```
 
-## 📝 Implementation Details
+## Implementation Details
 
 ### Spatio Implementation
 - Uses native R-tree indexing
@@ -377,7 +321,7 @@ cargo bench
 - DEFINE INDEX for spatial optimization
 - SurrealQL for all queries
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please:
 
@@ -387,29 +331,30 @@ Contributions are welcome! Please:
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - [Spatio](https://github.com/pkvartsianyi/spatio) - The primary system under test
 - [geo-types](https://github.com/georust/geo) - Geospatial types and operations
 - [SpatiaLite](https://www.gaia-gis.it/fossil/libspatialite/index) - SQLite spatial extension
 - [SurrealDB](https://surrealdb.com/) - Modern multi-model database
 
-## 📚 References
+## References
 
 - [GeoJSON Specification](https://geojson.org/)
 - [OGC Simple Features](https://www.ogc.org/standards/sfa)
 - [R-tree Spatial Indexing](https://en.wikipedia.org/wiki/R-tree)
 - [Haversine Formula](https://en.wikipedia.org/wiki/Haversine_formula)
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Build Errors
 
 **Issue**: SpatiaLite linking errors
+
 **Solution**: Install SpatiaLite development libraries
 ```bash
 # Ubuntu/Debian
@@ -420,6 +365,7 @@ brew install spatialite-tools
 ```
 
 **Issue**: Out of memory during large benchmarks
+
 **Solution**: Reduce dataset sizes or increase system memory
 ```bash
 cargo run --release -- --sizes 1000,10000
@@ -433,10 +379,6 @@ If benchmarks run slowly:
 3. Check CPU governor settings (Linux)
 4. Verify no thermal throttling
 
-## 📊 Benchmark Results
+## Benchmark Results
 
 For published benchmark results and analysis, see the [results/](results/) directory after running benchmarks.
-
----
-
-**Built with ❤️ for the geospatial community**

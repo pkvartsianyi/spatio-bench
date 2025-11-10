@@ -32,6 +32,10 @@ struct BenchmarkResult {
     memory_avg: f64,
     #[serde(rename = "Memory Peak (MB)")]
     memory_peak: f64,
+    #[serde(rename = "Energy (J)")]
+    energy_joules: String,
+    #[serde(rename = "Avg Power (W)")]
+    avg_power_watts: String,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -40,14 +44,14 @@ struct DatasetAnalysis {
     dataset_size_formatted: String,
     fastest_ingestion: String,
     ingestion_throughput: f64,
-    best_indexing: String,
-    indexing_throughput: f64,
     best_pip: String,
     pip_throughput: f64,
     best_distance: String,
     distance_throughput: f64,
     lowest_memory: String,
     memory_avg: f64,
+    lowest_energy: String,
+    energy_joules: f64,
     operation_results: Vec<OperationResult>,
 }
 
@@ -63,12 +67,13 @@ struct OperationResult {
     memory_peak: f64,
     cpu_avg: f64,
     cpu_peak: f64,
+    energy_joules: String,
+    avg_power_watts: String,
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
 
-    // Check if user wants to start server
     if args.len() > 1 && args[1] == "serve" {
         return serve_charts();
     }
@@ -81,35 +86,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(1);
     }
 
-    println!("📊 Loading benchmark results...");
+    println!("Loading benchmark results...");
     let results = load_results(&csv_path)?;
-    println!("✓ Loaded {} results", results.len());
+    println!("Loaded {} results", results.len());
 
     let output_dir = PathBuf::from("results/charts");
     fs::create_dir_all(&output_dir)?;
 
-    println!("🎨 Generating visualization files...");
+    println!("Generating visualization files...");
 
-    // 1. Generate data.json (source for all charts)
-    println!("  → Creating data.json");
+    println!("Creating data.json");
     let data_json = serde_json::to_string_pretty(&results)?;
     fs::write(output_dir.join("data.json"), data_json)?;
 
-    // 2. Generate HTML files using Tera templates
-    println!("  → Generating per-operation charts");
+    println!("Generating per-operation charts");
     generate_per_operation_charts(&results, &output_dir)?;
 
-    println!("  → Generating dashboard");
+    println!("Generating dashboard");
     generate_dashboard(&results, &output_dir)?;
 
-    println!("\n✅ All charts generated successfully!");
-    println!("📂 Output directory: {}", output_dir.display());
-    println!("\n⚠️  IMPORTANT: Charts require a web server to load data dynamically.");
-    println!("\n🌐 To view charts, run:");
+    println!("\nCharts generated successfully");
+    println!("Output directory: {}", output_dir.display());
+    println!("\nTo view charts, run:");
     println!("   just serve");
-    println!("   # or");
+    println!("   or");
     println!("   ./target/release/visualize serve");
-    println!("\n   Then open: http://localhost:8000/");
+    println!("\nThen open: http://localhost:8000/");
 
     Ok(())
 }
@@ -122,11 +124,11 @@ fn serve_charts() -> Result<(), Box<dyn std::error::Error>> {
         )
     })?;
 
-    println!("🌐 Starting Rust HTTP server...");
-    println!("📂 Serving from: results/charts/");
-    println!("\n✅ Server running at: http://localhost:8000");
-    println!("   Dashboard: http://localhost:8000/");
-    println!("\n   Press Ctrl+C to stop\n");
+    println!("Starting server...");
+    println!("Serving from: results/charts/");
+    println!("\nServer running at: http://localhost:8000");
+    println!("Dashboard: http://localhost:8000/");
+    println!("\nPress Ctrl+C to stop\n");
 
     let base_path = PathBuf::from("results/charts");
 
@@ -140,7 +142,6 @@ fn serve_charts() -> Result<(), Box<dyn std::error::Error>> {
             base_path.join(url_path.trim_start_matches('/'))
         };
 
-        // Security: prevent directory traversal
         if !file_path.starts_with(&base_path) {
             let response = Response::from_string("403 Forbidden").with_status_code(403);
             let _ = request.respond(response);
@@ -205,7 +206,6 @@ fn generate_per_operation_charts(
     results: &[BenchmarkResult],
     output_dir: &PathBuf,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    // Initialize Tera with templates directory
     let tera = match Tera::new("templates/**/*.tera") {
         Ok(t) => t,
         Err(e) => {
@@ -214,20 +214,16 @@ fn generate_per_operation_charts(
         }
     };
 
-    // Extract metadata from benchmark results
     let dataset_sizes = get_unique_dataset_sizes(results);
     let systems = get_unique_systems(results);
     let dataset_sizes_formatted = format_dataset_sizes(&dataset_sizes);
 
-    // Convert dataset sizes to JSON array for JavaScript
     let dataset_sizes_json: Vec<String> = dataset_sizes.iter().map(|s| s.to_string()).collect();
     let dataset_sizes_js = format!("[{}]", dataset_sizes_json.join(", "));
 
-    // Convert systems to JSON array for JavaScript
     let systems_json: Vec<String> = systems.iter().map(|s| format!("'{}'", s)).collect();
     let systems_js = format!("[{}]", systems_json.join(", "));
 
-    // Create x-axis labels
     let x_axis_labels: Vec<String> = dataset_sizes
         .iter()
         .map(|s| {
@@ -244,7 +240,6 @@ fn generate_per_operation_charts(
 
     let operations = vec![
         ("Data Ingestion", "data_ingestion"),
-        ("Spatial Indexing", "spatial_indexing"),
         ("Point-in-Polygon", "point_in_polygon"),
         ("Distance Calculation", "distance_calculation"),
     ];
@@ -269,7 +264,6 @@ fn generate_dashboard(
     results: &[BenchmarkResult],
     output_dir: &PathBuf,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    // Initialize Tera with templates directory
     let tera = match Tera::new("templates/**/*.tera") {
         Ok(t) => t,
         Err(e) => {
@@ -278,17 +272,14 @@ fn generate_dashboard(
         }
     };
 
-    // Extract metadata from benchmark results
     let dataset_sizes = get_unique_dataset_sizes(results);
     let systems = get_unique_systems(results);
     let dataset_sizes_formatted = format_dataset_sizes(&dataset_sizes);
     let dataset_sizes_arrow = format_dataset_sizes_arrow(&dataset_sizes);
     let systems_formatted = systems.join(", ");
 
-    // Analyze results per dataset
     let per_dataset_analyses = analyze_per_dataset(results);
 
-    // Create template context
     let mut context = Context::new();
     context.insert("winner", &find_overall_winner(results));
     context.insert("fastest_ingestion", &find_fastest_ingestion(results));
@@ -306,7 +297,6 @@ fn generate_dashboard(
     context.insert("per_dataset_analyses", &per_dataset_analyses);
     context.insert("systems", &systems);
 
-    // Render template
     let html = tera.render("dashboard.html.tera", &context)?;
     fs::write(output_dir.join("dashboard.html"), html)?;
 
@@ -501,17 +491,9 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
         let size_results: Vec<&BenchmarkResult> =
             results.iter().filter(|r| r.dataset_size == size).collect();
 
-        // Find best performers for each operation
         let fastest_ingestion = size_results
             .iter()
             .filter(|r| r.operation == "Data Ingestion")
-            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
-            .map(|r| (r.system.clone(), r.throughput))
-            .unwrap_or_else(|| ("N/A".to_string(), 0.0));
-
-        let best_indexing = size_results
-            .iter()
-            .filter(|r| r.operation == "Spatial Indexing")
             .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
             .map(|r| (r.system.clone(), r.throughput))
             .unwrap_or_else(|| ("N/A".to_string(), 0.0));
@@ -530,7 +512,6 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
             .map(|r| (r.system.clone(), r.throughput))
             .unwrap_or_else(|| ("N/A".to_string(), 0.0));
 
-        // Find lowest memory usage
         let mut system_memory: HashMap<String, Vec<f64>> = HashMap::new();
         for result in &size_results {
             system_memory
@@ -548,7 +529,31 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
             .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
             .unwrap_or_else(|| ("N/A".to_string(), 0.0));
 
-        // Collect all operation results for this dataset
+        let mut system_energy: HashMap<String, Vec<f64>> = HashMap::new();
+        for result in &size_results {
+            if result.energy_joules != "N/A" {
+                if let Ok(energy) = result.energy_joules.parse::<f64>() {
+                    system_energy
+                        .entry(result.system.clone())
+                        .or_insert_with(Vec::new)
+                        .push(energy);
+                }
+            }
+        }
+
+        let lowest_energy = if system_energy.is_empty() {
+            ("N/A".to_string(), 0.0)
+        } else {
+            system_energy
+                .iter()
+                .map(|(system, energies)| {
+                    let total = energies.iter().sum::<f64>();
+                    (system.clone(), total)
+                })
+                .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+                .unwrap_or_else(|| ("N/A".to_string(), 0.0))
+        };
+
         let mut operation_results: Vec<OperationResult> = size_results
             .iter()
             .map(|r| OperationResult {
@@ -562,10 +567,11 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
                 memory_peak: r.memory_peak,
                 cpu_avg: r.cpu_avg,
                 cpu_peak: r.cpu_peak,
+                energy_joules: r.energy_joules.clone(),
+                avg_power_watts: r.avg_power_watts.clone(),
             })
             .collect();
 
-        // Sort by operation then system for consistent display
         operation_results.sort_by(|a, b| {
             a.operation
                 .cmp(&b.operation)
@@ -585,14 +591,14 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
             dataset_size_formatted,
             fastest_ingestion: fastest_ingestion.0,
             ingestion_throughput: fastest_ingestion.1,
-            best_indexing: best_indexing.0,
-            indexing_throughput: best_indexing.1,
             best_pip: best_pip.0,
             pip_throughput: best_pip.1,
             best_distance: best_distance.0,
             distance_throughput: best_distance.1,
             lowest_memory: lowest_memory.0,
             memory_avg: lowest_memory.1,
+            lowest_energy: lowest_energy.0,
+            energy_joules: lowest_energy.1,
             operation_results,
         });
     }

@@ -1,12 +1,10 @@
-//! Metrics collector for gathering performance data during benchmark execution
-
 use super::{
-    bytes_to_mb, CpuMetrics, MemoryMetrics, MetricsSample, PerformanceMetrics, Statistics,
+    bytes_to_mb, CpuMetrics, EnergyMetrics, MemoryMetrics, MetricsSample, PerformanceMetrics,
+    Statistics,
 };
 use std::time::{Duration, Instant};
 use sysinfo::{Pid, System};
 
-/// Collects performance metrics during benchmark execution
 pub struct MetricsCollector {
     samples: Vec<MetricsSample>,
     latencies: Vec<Duration>,
@@ -16,7 +14,6 @@ pub struct MetricsCollector {
 }
 
 impl MetricsCollector {
-    /// Create a new metrics collector
     pub fn new() -> Self {
         let system = System::new_all();
         let process_id = Pid::from_u32(std::process::id());
@@ -30,28 +27,23 @@ impl MetricsCollector {
         }
     }
 
-    /// Start collecting metrics
     pub fn start(&mut self) {
         self.start_time = Some(Instant::now());
         self.samples.clear();
         self.latencies.clear();
     }
 
-    /// Record a single operation latency
     pub fn record_operation(&mut self, duration: Duration) {
         self.latencies.push(duration);
     }
 
-    /// Sample current system metrics
     pub fn sample(&mut self) {
-        // Refresh process information
         self.system.refresh_all();
 
         let timestamp = Instant::now();
         let mut cpu_percent = 0.0;
         let mut memory_bytes = 0;
 
-        // Get process-specific metrics
         if let Some(process) = self.system.process(self.process_id) {
             cpu_percent = process.cpu_usage() as f64;
             memory_bytes = process.memory();
@@ -61,11 +53,10 @@ impl MetricsCollector {
             timestamp,
             cpu_percent,
             memory_bytes,
-            power_watts: None, // TODO: Implement energy measurement
+            power_watts: None,
         });
     }
 
-    /// Finalize and compute aggregate metrics
     pub fn finalize(&self) -> PerformanceMetrics {
         let total_duration = self
             .start_time
@@ -83,12 +74,9 @@ impl MetricsCollector {
 
         // Calculate latency statistics
         let latency_stats = self.calculate_latency_stats();
-
-        // Calculate CPU metrics
         let cpu = self.calculate_cpu_metrics();
-
-        // Calculate memory metrics
         let memory = self.calculate_memory_metrics();
+        let energy = self.estimate_energy(&cpu, total_duration);
 
         PerformanceMetrics {
             throughput_ops_per_sec,
@@ -101,13 +89,36 @@ impl MetricsCollector {
             latency_p99_ms: latency_stats.p99,
             cpu,
             memory,
-            energy: None, // TODO: Implement energy measurement
+            energy,
             total_duration,
             operations_completed,
         }
     }
 
-    /// Calculate latency statistics
+    fn estimate_energy(&self, cpu: &CpuMetrics, duration: Duration) -> Option<EnergyMetrics> {
+        if self.samples.is_empty() || duration.as_secs_f64() == 0.0 {
+            return None;
+        }
+
+        let duration_secs = duration.as_secs_f64();
+        let tdp_watts = 65.0;
+        let idle_watts = 5.0;
+
+        let avg_cpu_fraction = cpu.average_percent / 100.0;
+        let peak_cpu_fraction = cpu.peak_percent / 100.0;
+
+        let average_watts = idle_watts + (tdp_watts - idle_watts) * avg_cpu_fraction;
+        let peak_watts = idle_watts + (tdp_watts - idle_watts) * peak_cpu_fraction;
+        let total_joules = average_watts * duration_secs;
+
+        Some(EnergyMetrics {
+            total_joules,
+            average_watts,
+            peak_watts,
+            measurement_method: "CPU-estimated".to_string(),
+        })
+    }
+
     fn calculate_latency_stats(&self) -> LatencyStats {
         if self.latencies.is_empty() {
             return LatencyStats::default();
@@ -140,7 +151,6 @@ impl MetricsCollector {
         }
     }
 
-    /// Calculate CPU metrics
     fn calculate_cpu_metrics(&self) -> CpuMetrics {
         if self.samples.is_empty() {
             return CpuMetrics::default();
@@ -151,8 +161,6 @@ impl MetricsCollector {
         let average_percent = Statistics::mean(&cpu_values);
         let peak_percent = cpu_values.iter().cloned().fold(0.0f64, |a, b| a.max(b));
         let std_dev_percent = Statistics::std_dev(&cpu_values);
-
-        // Try to determine number of cores used
         let cores_used = num_cpus::get();
 
         CpuMetrics {
@@ -163,7 +171,6 @@ impl MetricsCollector {
         }
     }
 
-    /// Calculate memory metrics
     fn calculate_memory_metrics(&self) -> MemoryMetrics {
         if self.samples.is_empty() {
             return MemoryMetrics::default();
@@ -192,12 +199,10 @@ impl MetricsCollector {
         }
     }
 
-    /// Get the number of samples collected
     pub fn sample_count(&self) -> usize {
         self.samples.len()
     }
 
-    /// Get the number of operations recorded
     pub fn operation_count(&self) -> usize {
         self.latencies.len()
     }
@@ -209,7 +214,6 @@ impl Default for MetricsCollector {
     }
 }
 
-/// Helper struct for latency statistics
 #[derive(Debug, Clone, Default)]
 struct LatencyStats {
     mean: f64,

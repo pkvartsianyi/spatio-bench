@@ -180,25 +180,35 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
         let size_results: Vec<&BenchmarkResult> =
             results.iter().filter(|r| r.dataset_size == size).collect();
 
-        let ingestion_results: Vec<&BenchmarkResult> = size_results
+        let operations: Vec<String> = size_results
             .iter()
-            .filter(|r| r.operation == "Data Ingestion")
+            .map(|r| r.operation.clone())
+            .collect::<std::collections::HashSet<_>>()
+            .into_iter()
+            .collect();
+
+        let first_op = operations.get(0).map(|s| s.as_str()).unwrap_or("");
+        let second_op = operations.get(1).map(|s| s.as_str()).unwrap_or("");
+
+        let first_op_results: Vec<&BenchmarkResult> = size_results
+            .iter()
+            .filter(|r| r.operation == first_op)
             .copied()
             .collect();
 
-        let distance_results: Vec<&BenchmarkResult> = size_results
+        let second_op_results: Vec<&BenchmarkResult> = size_results
             .iter()
-            .filter(|r| r.operation == "Distance Calculation")
+            .filter(|r| r.operation == second_op)
             .copied()
             .collect();
 
-        let fastest_ingestion = ingestion_results
+        let fastest_ingestion = first_op_results
             .iter()
             .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
             .map(|r| (r.system.clone(), r.throughput))
             .unwrap_or(("N/A".to_string(), 0.0));
 
-        let best_distance = distance_results
+        let best_distance = second_op_results
             .iter()
             .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
             .map(|r| (r.system.clone(), r.throughput))

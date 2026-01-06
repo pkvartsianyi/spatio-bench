@@ -94,7 +94,7 @@ impl GeoSystem for SurrealDBSystem {
     fn distance_calculation(
         &self,
         point_pairs: &[(Point<f64>, Point<f64>)],
-    ) -> Result<(usize, Duration)> {
+    ) -> Result<Option<(usize, Duration)>> {
         let (count_result, duration) = measure_time(|| -> Result<usize> {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
@@ -116,7 +116,7 @@ impl GeoSystem for SurrealDBSystem {
             })
         });
         let count = count_result?;
-        Ok((count, duration))
+        Ok(Some((count, duration)))
     }
 
     fn cleanup(&mut self) -> Result<()> {

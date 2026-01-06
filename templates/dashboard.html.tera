@@ -365,7 +365,7 @@
     </div>
 
     <script>
-        const colorPalette = ['#00D7FF', '#00FF87', '#FFAF00', '#FF6B6B', '#4ECDC4'];
+        const colorPalette = ['#667eea', '#00D7FF', '#00FF87', '#FFAF00', '#FF6B6B', '#9C27B0'];
 
         fetch('data.json')
             .then(response => response.json())

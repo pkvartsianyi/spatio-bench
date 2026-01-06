@@ -187,8 +187,11 @@ fn parse_systems(names: &[String]) -> Result<Vec<SystemType>> {
             "spatio" => systems.push(SystemType::Spatio),
             "spatialite" => systems.push(SystemType::SpatiaLite),
             "surrealdb" => systems.push(SystemType::SurrealDB),
+            "postgis" => systems.push(SystemType::PostGIS),
+            "redis" => systems.push(SystemType::Redis),
+            "tile38" => systems.push(SystemType::Tile38),
             _ => anyhow::bail!(
-                "Unknown system: {}. Valid options: spatio, spatialite, surrealdb",
+                "Unknown system: {}. Valid options: spatio, spatialite, surrealdb, postgis, redis, tile38",
                 name
             ),
         }

@@ -143,3 +143,22 @@ verify: install-deps build-all
     @echo "  just bench-viz      - Run full benchmark and visualize"
     @echo "  just bench          - Run benchmark only"
     @echo "  just visualize      - Generate charts from existing results"
+
+# Start Docker containers for external databases
+docker-up:
+    docker-compose up -d
+    @echo "Waiting for containers to be healthy..."
+    sleep 5
+    docker-compose ps
+
+# Stop Docker containers
+docker-down:
+    docker-compose down
+
+# Benchmark external databases (PostGIS, Redis, Tile38)
+bench-external: docker-up
+    ./target/release/spatio-bench --systems postgis,redis,tile38 -s 1000,10000 -r 3
+
+# Benchmark all systems (requires Docker)
+bench-all: docker-up
+    ./target/release/spatio-bench -s 10000,100000 -r 5

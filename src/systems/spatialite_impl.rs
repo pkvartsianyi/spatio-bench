@@ -31,7 +31,7 @@ impl GeoSystem for SpatiaLiteSystem {
                 .context("Failed to enable extension loading")?;
 
             for path in &extension_paths {
-                match conn.load_extension(path, None) {
+                match conn.load_extension(path, None::<&str>) {
                     Ok(_) => {
                         loaded = true;
                         break;
@@ -115,7 +115,7 @@ impl GeoSystem for SpatiaLiteSystem {
     fn distance_calculation(
         &self,
         point_pairs: &[(Point<f64>, Point<f64>)],
-    ) -> Result<(usize, Duration)> {
+    ) -> Result<Option<(usize, Duration)>> {
         let (result, duration) = measure_time(|| -> Result<usize> {
             let mut count = 0;
             for (p1, p2) in point_pairs {
@@ -131,7 +131,7 @@ impl GeoSystem for SpatiaLiteSystem {
         });
 
         let count = result?;
-        Ok((count, duration))
+        Ok(Some((count, duration)))
     }
 
     fn cleanup(&mut self) -> Result<()> {

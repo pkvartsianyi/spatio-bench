@@ -39,6 +39,9 @@ pub enum SystemType {
     Spatio,
     SpatiaLite,
     SurrealDB,
+    PostGIS,
+    Redis,
+    Tile38,
 }
 
 impl fmt::Display for SystemType {
@@ -47,6 +50,9 @@ impl fmt::Display for SystemType {
             SystemType::Spatio => write!(f, "Spatio"),
             SystemType::SpatiaLite => write!(f, "SpatiaLite"),
             SystemType::SurrealDB => write!(f, "SurrealDB"),
+            SystemType::PostGIS => write!(f, "PostGIS"),
+            SystemType::Redis => write!(f, "Redis"),
+            SystemType::Tile38 => write!(f, "Tile38"),
         }
     }
 }
@@ -57,6 +63,9 @@ impl SystemType {
             SystemType::Spatio,
             SystemType::SpatiaLite,
             SystemType::SurrealDB,
+            SystemType::PostGIS,
+            SystemType::Redis,
+            SystemType::Tile38,
         ]
     }
 }
@@ -132,9 +141,18 @@ impl BenchmarkRunner {
 
                     let result = self
                         .run_single_benchmark_with_dataset(system_type, operation, &dataset)
-                        .await
-                        .map_err(|e| {
-                            anyhow::anyhow!(
+                        .await;
+
+                    match result {
+                        Ok(benchmark_result) => {
+                            println!("      Completed: {}", benchmark_result.metrics.summary());
+                            results.push(benchmark_result);
+                        }
+                        Err(e) if e.to_string().contains("Operation not supported") => {
+                            println!("      Skipped: Not natively supported by {}", system_type);
+                        }
+                        Err(e) => {
+                            return Err(anyhow::anyhow!(
                                 "BENCHMARK FAILED\n\
                                  System: {}\n\
                                  Operation: {}\n\
@@ -144,11 +162,9 @@ impl BenchmarkRunner {
                                 operation,
                                 dataset_size,
                                 e
-                            )
-                        })?;
-
-                    println!("      Completed: {}", result.metrics.summary());
-                    results.push(result);
+                            ));
+                        }
+                    }
                 }
             }
         }
@@ -175,18 +191,37 @@ impl BenchmarkRunner {
                 systems::surrealdb_impl::SurrealDBSystem::new()
                     .context(format!("Failed to initialize {} system", system))?,
             ),
+            SystemType::PostGIS => Box::new(
+                systems::postgis_impl::PostGISSystem::new()
+                    .context(format!("Failed to initialize {} system", system))?,
+            ),
+            SystemType::Redis => Box::new(
+                systems::redis_impl::RedisSystem::new()
+                    .context(format!("Failed to initialize {} system", system))?,
+            ),
+            SystemType::Tile38 => Box::new(
+                systems::tile38_impl::Tile38System::new()
+                    .context(format!("Failed to initialize {} system", system))?,
+            ),
         };
 
         let mut collector = metrics::MetricsCollector::new();
 
         for warmup_idx in 0..self.config.warmup_runs {
-            self.execute_operation(&mut *geo_system, operation, &dataset)
-                .context(format!(
-                    "Warmup run {} failed for {} - {}",
-                    warmup_idx + 1,
-                    system,
-                    operation
-                ))?;
+            match self.execute_operation(&mut *geo_system, operation, &dataset) {
+                Ok(_) => {}
+                Err(e) if e.to_string().contains("Operation not supported") => {
+                    return Err(e);
+                }
+                Err(e) => {
+                    return Err(e.context(format!(
+                        "Warmup run {} failed for {} - {}",
+                        warmup_idx + 1,
+                        system,
+                        operation
+                    )));
+                }
+            }
             geo_system
                 .cleanup()
                 .context(format!("Cleanup failed during warmup for {}", system))?;
@@ -195,15 +230,21 @@ impl BenchmarkRunner {
         collector.start();
         for i in 0..self.config.num_runs {
             collector.sample();
-            let duration = self
-                .execute_operation(&mut *geo_system, operation, &dataset)
-                .context(format!(
-                    "Benchmark run {}/{} failed for {} - {}",
-                    i + 1,
-                    self.config.num_runs,
-                    system,
-                    operation
-                ))?;
+            let duration = match self.execute_operation(&mut *geo_system, operation, &dataset) {
+                Ok(dur) => dur,
+                Err(e) if e.to_string().contains("Operation not supported") => {
+                    return Err(e);
+                }
+                Err(e) => {
+                    return Err(e.context(format!(
+                        "Benchmark run {}/{} failed for {} - {}",
+                        i + 1,
+                        self.config.num_runs,
+                        system,
+                        operation
+                    )));
+                }
+            };
             collector.record_operation(duration);
 
             if i < self.config.num_runs - 1 {
@@ -253,8 +294,13 @@ impl BenchmarkRunner {
                     }
                 }
 
-                let (_count, dur) = system.distance_calculation(&pairs)?;
-                dur
+                match system.distance_calculation(&pairs)? {
+                    Some((_count, dur)) => dur,
+                    None => {
+                        // System doesn't support native distance calculation
+                        return Err(anyhow::anyhow!("Operation not supported"));
+                    }
+                }
             }
         };
 

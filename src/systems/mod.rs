@@ -1,6 +1,9 @@
+pub mod postgis_impl;
+pub mod redis_impl;
 pub mod spatialite_impl;
 pub mod spatio_impl;
 pub mod surrealdb_impl;
+pub mod tile38_impl;
 
 use crate::data::Dataset;
 use anyhow::Result;
@@ -18,10 +21,11 @@ pub trait GeoSystem {
 
     fn build_spatial_index(&mut self) -> Result<Duration>;
 
+    /// Returns None if the system doesn't natively support arbitrary point distance calculation
     fn distance_calculation(
         &self,
         point_pairs: &[(Point<f64>, Point<f64>)],
-    ) -> Result<(usize, Duration)>;
+    ) -> Result<Option<(usize, Duration)>>;
 
     fn cleanup(&mut self) -> Result<()>;
 }

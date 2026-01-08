@@ -73,14 +73,30 @@ impl SystemType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum OperationType {
     DataIngestion,
-    DistanceCalculation,
+    IndexBuild,
+    PointInPolygonSingle,
+    PointInPolygonBatch,
+    BBoxQuery,
+    RadiusQuery,
+    InsertSingle,
+    ReadById,
+    DeleteById,
+    UpdateGeometry,
 }
 
 impl fmt::Display for OperationType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             OperationType::DataIngestion => write!(f, "Data Ingestion"),
-            OperationType::DistanceCalculation => write!(f, "Distance Calculation"),
+            OperationType::IndexBuild => write!(f, "Index Build"),
+            OperationType::PointInPolygonSingle => write!(f, "Point in Polygon (Single)"),
+            OperationType::PointInPolygonBatch => write!(f, "Point in Polygon (Batch)"),
+            OperationType::BBoxQuery => write!(f, "Bounding Box Query"),
+            OperationType::RadiusQuery => write!(f, "Radius Query"),
+            OperationType::InsertSingle => write!(f, "Insert (Single)"),
+            OperationType::ReadById => write!(f, "Read by ID"),
+            OperationType::DeleteById => write!(f, "Delete by ID"),
+            OperationType::UpdateGeometry => write!(f, "Update Geometry"),
         }
     }
 }
@@ -89,7 +105,15 @@ impl OperationType {
     pub fn all() -> Vec<OperationType> {
         vec![
             OperationType::DataIngestion,
-            OperationType::DistanceCalculation,
+            OperationType::IndexBuild,
+            OperationType::PointInPolygonSingle,
+            OperationType::PointInPolygonBatch,
+            OperationType::BBoxQuery,
+            OperationType::RadiusQuery,
+            OperationType::InsertSingle,
+            OperationType::ReadById,
+            OperationType::DeleteById,
+            OperationType::UpdateGeometry,
         ]
     }
 }
@@ -273,33 +297,77 @@ impl BenchmarkRunner {
         dataset: &data::Dataset,
     ) -> Result<std::time::Duration> {
         let duration = match operation {
-            OperationType::DataIngestion => {
-                let ingestion_time = system.ingest_data(dataset)?;
-                let indexing_time = system.build_spatial_index()?;
-                ingestion_time + indexing_time
-            }
-
-            OperationType::DistanceCalculation => {
-                let num_pairs = ((dataset.points.len() as f64).sqrt() as usize)
-                    .min(1000)
-                    .min(dataset.points.len() - 1);
-
-                let mut pairs = Vec::new();
-                if num_pairs > 0 {
-                    let step = dataset.points.len() / num_pairs;
-                    for i in 0..num_pairs {
-                        let idx1 = i * step;
-                        let idx2 = ((i + 1) * step).min(dataset.points.len() - 1);
-                        pairs.push((dataset.points[idx1], dataset.points[idx2]));
-                    }
+            OperationType::DataIngestion => system.ingest_data(dataset)?,
+            OperationType::IndexBuild => system.build_spatial_index()?,
+            OperationType::PointInPolygonSingle => {
+                // Pick a random point from dataset or generate one
+                // For simplicity, let's use the center of the dataset or a point from it
+                let point = dataset
+                    .points
+                    .first()
+                    .copied()
+                    .unwrap_or(geo_types::Point::new(0.0, 0.0));
+                match system.point_in_polygon_single(point)? {
+                    Some(dur) => dur,
+                    None => return Err(anyhow::anyhow!("Operation not supported")),
                 }
-
-                match system.distance_calculation(&pairs)? {
-                    Some((_count, dur)) => dur,
-                    None => {
-                        // System doesn't support native distance calculation
-                        return Err(anyhow::anyhow!("Operation not supported"));
-                    }
+            }
+            OperationType::PointInPolygonBatch => {
+                let point = dataset
+                    .points
+                    .first()
+                    .copied()
+                    .unwrap_or(geo_types::Point::new(0.0, 0.0));
+                match system.point_in_polygon_batch(point, 100)? {
+                    Some(dur) => dur,
+                    None => return Err(anyhow::anyhow!("Operation not supported")),
+                }
+            }
+            OperationType::BBoxQuery => {
+                // Construct a bbox around the center
+                let center = dataset
+                    .points
+                    .first()
+                    .copied()
+                    .unwrap_or(geo_types::Point::new(0.0, 0.0));
+                match system.bbox_query(center, 0.1)? {
+                    // 0.1 degree radius roughly
+                    Some(dur) => dur,
+                    None => return Err(anyhow::anyhow!("Operation not supported")),
+                }
+            }
+            OperationType::RadiusQuery => {
+                let center = dataset
+                    .points
+                    .first()
+                    .copied()
+                    .unwrap_or(geo_types::Point::new(0.0, 0.0));
+                match system.radius_query(center, 1000.0)? {
+                    // 1000 meters
+                    Some(dur) => dur,
+                    None => return Err(anyhow::anyhow!("Operation not supported")),
+                }
+            }
+            OperationType::InsertSingle => {
+                let point = geo_types::Point::new(0.0, 0.0);
+                match system.insert_single(point)? {
+                    Some(dur) => dur,
+                    None => return Err(anyhow::anyhow!("Operation not supported")),
+                }
+            }
+            OperationType::ReadById => match system.read_by_id(0)? {
+                Some(dur) => dur,
+                None => return Err(anyhow::anyhow!("Operation not supported")),
+            },
+            OperationType::DeleteById => match system.delete_by_id(0)? {
+                Some(dur) => dur,
+                None => return Err(anyhow::anyhow!("Operation not supported")),
+            },
+            OperationType::UpdateGeometry => {
+                let point = geo_types::Point::new(1.0, 1.0);
+                match system.update_geometry(0, point)? {
+                    Some(dur) => dur,
+                    None => return Err(anyhow::anyhow!("Operation not supported")),
                 }
             }
         };

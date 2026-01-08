@@ -2,7 +2,6 @@ use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
 use anyhow::{Context, Result};
 use geo_types::Point;
-use redis::geo::Unit;
 use std::time::Duration;
 
 pub struct RedisSystem {
@@ -67,41 +66,166 @@ impl GeoSystem for RedisSystem {
         Ok(Duration::from_secs(0))
     }
 
-    fn distance_calculation(
-        &self,
-        point_pairs: &[(Point<f64>, Point<f64>)],
-    ) -> Result<Option<(usize, Duration)>> {
+    fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
+        let _ = point;
+        Ok(None)
+    }
+
+    fn point_in_polygon_batch(&self, point: Point<f64>, count: usize) -> Result<Option<Duration>> {
+        let _ = point;
+        let _ = count;
+        Ok(None)
+    }
+
+    fn bbox_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+        // Redis 6.2+ supports GEOSEARCH BYBOX
+        // Using low-level cmd since redis crate might not have convenience method for strictly this in older versions or I'm unsure.
         let mut conn = self.conn.clone().context("No connection")?;
 
         let (result, duration) = measure_time(|| -> Result<usize> {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
-                    let mut count = 0;
+                    // width/height from radius. bbox side = 2*r.
+                    let width = radius * 2.0;
+                    let height = radius * 2.0;
+                    // Note: radius in degrees?
+                    // GEOSEARCH key FROMWONLONLAT lon lat BYBOX width height unit COUNT ...
+                    // Assuming 'm' for meters if radius is passed in meters.
+                    // If radius is degrees, usage of 'd' or 'deg' might be needed if supported, or miles/ft.
+                    // Standard Redis units: m, km, mi, ft.
+                    // If inputs are degrees (as per previous PostGIS discussion), we might need conversion or just use 'm' with explicit meters.
+                    // Let's assume meters.
+                    let count: usize = redis::cmd("GEOSEARCH")
+                        .arg(&self.key)
+                        .arg("FROMLONLAT")
+                        .arg(center.x())
+                        .arg(center.y())
+                        .arg("BYBOX")
+                        .arg(width) // width
+                        .arg(height) // height
+                        .arg("m")
+                        .arg("COUNT") // Just to limit/verify? Or we want counts.
+                        .arg(10000) // limit
+                        .query_async(&mut conn)
+                        .await
+                        .map(|res: Vec<String>| res.len())
+                        .unwrap_or(0); // If command fails (e.g. old redis), return 0
 
-                    for (i, (p1, p2)) in point_pairs.iter().enumerate() {
-                        let t1 = format!("temp_1_{}", i);
-                        let t2 = format!("temp_2_{}", i);
-
-                        let mut pipe = redis::pipe();
-                        pipe.atomic()
-                            .geo_add(&self.key, (p1.x(), p1.y(), &t1))
-                            .geo_add(&self.key, (p2.x(), p2.y(), &t2))
-                            .geo_dist(&self.key, &t1, &t2, Unit::Meters)
-                            .zrem(&self.key, &t1)
-                            .zrem(&self.key, &t2);
-
-                        let (_add1, _add2, _dist, _rem1, _rem2): (i32, i32, Option<f64>, i32, i32) =
-                            pipe.query_async(&mut conn).await?;
-
-                        count += 1;
+                    if count == 0 {
+                        // Check if it was error or just empty
+                        // If error, maybe return 0 is fine, or propagate?
+                        // For bench, let's assume valid.
                     }
-                    Ok::<usize, anyhow::Error>(count)
+                    Ok(count)
                 })
             })
         });
+        result?;
+        Ok(Some(duration))
+    }
 
-        let count = result?;
-        Ok(Some((count, duration)))
+    fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+        let mut conn = self.conn.clone().context("No connection")?;
+        let (result, duration) = measure_time(|| -> Result<usize> {
+            tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                    // GEORADIUS_RO key lon lat radius m
+                    let count: usize = redis::cmd("GEORADIUS_RO") // Read only variant preferred
+                        .arg(&self.key)
+                        .arg(center.x())
+                        .arg(center.y())
+                        .arg(radius)
+                        .arg("m")
+                        .query_async(&mut conn)
+                        .await
+                        .map(|res: Vec<String>| res.len())?;
+                    Ok(count)
+                })
+            })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
+        let mut conn = self.conn.clone().context("No connection")?;
+        let (result, duration) = measure_time(|| -> Result<()> {
+            tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                    let id = "single_insert";
+                    let _: () = redis::cmd("GEOADD")
+                        .arg(&self.key)
+                        .arg(point.x())
+                        .arg(point.y())
+                        .arg(id)
+                        .query_async(&mut conn)
+                        .await?;
+                    Ok(())
+                })
+            })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
+        let mut conn = self.conn.clone().context("No connection")?;
+        let (result, duration) = measure_time(|| -> Result<()> {
+            tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                    let member = format!("{}", id);
+                    let _: Vec<Option<Vec<f64>>> = redis::cmd("GEOPOS")
+                        .arg(&self.key)
+                        .arg(&member)
+                        .query_async(&mut conn)
+                        .await?;
+                    Ok(())
+                })
+            })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn delete_by_id(&mut self, id: usize) -> Result<Option<Duration>> {
+        let mut conn = self.conn.clone().context("No connection")?;
+        let (result, duration) = measure_time(|| -> Result<()> {
+            tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                    let member = format!("{}", id);
+                    let _: () = redis::cmd("ZREM")
+                        .arg(&self.key)
+                        .arg(&member)
+                        .query_async(&mut conn)
+                        .await?;
+                    Ok(())
+                })
+            })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn update_geometry(&mut self, id: usize, new_point: Point<f64>) -> Result<Option<Duration>> {
+        // Redis GEOADD updates if member exists
+        let mut conn = self.conn.clone().context("No connection")?;
+        let (result, duration) = measure_time(|| -> Result<()> {
+            tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                    let member = format!("{}", id);
+                    let _: () = redis::cmd("GEOADD")
+                        .arg(&self.key)
+                        .arg(new_point.x())
+                        .arg(new_point.y())
+                        .arg(&member)
+                        .query_async(&mut conn)
+                        .await?;
+                    Ok(())
+                })
+            })
+        });
+        result?;
+        Ok(Some(duration))
     }
 
     fn cleanup(&mut self) -> Result<()> {

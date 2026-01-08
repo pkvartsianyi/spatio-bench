@@ -21,11 +21,51 @@ pub trait GeoSystem {
 
     fn build_spatial_index(&mut self) -> Result<Duration>;
 
-    /// Returns None if the system doesn't natively support arbitrary point distance calculation
-    fn distance_calculation(
-        &self,
-        point_pairs: &[(Point<f64>, Point<f64>)],
-    ) -> Result<Option<(usize, Duration)>>;
+    // Tier 1 - Universal Spatial Core
+    fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
+        let _ = point;
+        Ok(None)
+    }
+
+    fn point_in_polygon_batch(&self, point: Point<f64>, count: usize) -> Result<Option<Duration>> {
+        let _ = point;
+        let _ = count;
+        Ok(None)
+    }
+
+    fn bbox_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+        let _ = center;
+        let _ = radius;
+        Ok(None)
+    }
+
+    fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+        let _ = center;
+        let _ = radius;
+        Ok(None)
+    }
+
+    fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
+        let _ = point;
+        Ok(None)
+    }
+
+    fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
+        let _ = id;
+        Ok(None)
+    }
+
+    fn delete_by_id(&mut self, id: usize) -> Result<Option<Duration>> {
+        let _ = id;
+        Ok(None)
+    }
+
+    // Tier 3 - Optional
+    fn update_geometry(&mut self, id: usize, new_point: Point<f64>) -> Result<Option<Duration>> {
+        let _ = id;
+        let _ = new_point;
+        Ok(None)
+    }
 
     fn cleanup(&mut self) -> Result<()>;
 }

@@ -138,29 +138,182 @@ impl GeoSystem for PostGISSystem {
          Ok(duration)
     }
 
-    fn distance_calculation(
-        &self,
-        point_pairs: &[(Point<f64>, Point<f64>)],
-    ) -> Result<Option<(usize, Duration)>> {
-        let (result, duration) = measure_time(|| -> Result<usize> {
+    fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
+        // Construct a small polygon around the point to simulate a query polygon
+        // A simple triangle or box.
+        let x = point.x();
+        let y = point.y();
+        let buffer = 0.1;
+        let wkt_polygon = format!("POLYGON(({} {}, {} {}, {} {}, {} {}))", 
+            x - buffer, y - buffer, 
+            x + buffer, y - buffer, 
+            x, y + buffer, 
+            x - buffer, y - buffer);
+
+        let (result, duration) = measure_time(|| -> Result<i64> {
              tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
-                    let stmt = self.client.prepare(
-                        "SELECT ST_Distance(ST_SetSRID(ST_MakePoint($1, $2), 4326), ST_SetSRID(ST_MakePoint($3, $4), 4326), true)"
+                    let row = self.client.query_one(
+                        &format!("SELECT count(*) FROM {} WHERE ST_Contains(ST_GeomFromText($1, 4326), geom)", self.table_name),
+                        &[&wkt_polygon]
                     ).await?;
-
-                    let mut count = 0;
-                    for (p1, p2) in point_pairs {
-                        let _rows = self.client.query_one(&stmt, &[&p1.x(), &p1.y(), &p2.x(), &p2.y()]).await?;
-                        count += 1;
-                    }
-                    Ok::<usize, anyhow::Error>(count)
+                    Ok::<i64, anyhow::Error>(row.get(0))
                 })
-            })
+             })
         });
+        result?;
+        Ok(Some(duration))
+    }
 
-        let count = result?;
-        Ok(Some((count, duration)))
+    fn point_in_polygon_batch(&self, point: Point<f64>, count: usize) -> Result<Option<Duration>> {
+        let x = point.x();
+        let y = point.y();
+        let buffer = 0.1;
+        let wkt_polygon = format!("POLYGON(({} {}, {} {}, {} {}, {} {}))", 
+            x - buffer, y - buffer, 
+            x + buffer, y - buffer, 
+            x, y + buffer, 
+            x - buffer, y - buffer);
+
+        let (result, duration) = measure_time(|| -> Result<Vec<i64>> {
+             tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                    let mut results = Vec::with_capacity(count);
+                    // Prepare statement for efficiency in batch
+                    let stmt = self.client.prepare(
+                         &format!("SELECT count(*) FROM {} WHERE ST_Contains(ST_GeomFromText($1, 4326), geom)", self.table_name)
+                    ).await?;
+                    
+                    for _ in 0..count {
+                        let row = self.client.query_one(&stmt, &[&wkt_polygon]).await?;
+                        results.push(row.get(0));
+                    }
+                    Ok::<Vec<i64>, anyhow::Error>(results)
+                })
+             })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn bbox_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+        // ST_MakeEnvelope(xmin, ymin, xmax, ymax, srid)
+        let x = center.x();
+        let y = center.y();
+        let (result, duration) = measure_time(|| -> Result<i64> {
+             tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                    let row = self.client.query_one(
+                        &format!("SELECT count(*) FROM {} WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)", self.table_name),
+                        &[&(x - radius), &(y - radius), &(x + radius), &(y + radius)]
+                    ).await?;
+                    Ok::<i64, anyhow::Error>(row.get(0))
+                })
+             })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+    
+    fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+         let (result, duration) = measure_time(|| -> Result<i64> {
+             tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                     // radius is in meters if we assume geography or we use st_dwithin with cast if 4326 is lon/lat
+                     // PostGIS ST_DWithin on geometry 4326 uses degrees. On geography it uses meters.
+                     // The bench creates geometry(Point, 4326). 
+                     // So radius passed in is likely in degrees for simple bench, 
+                     // BUT benchmarking guide says "radius R".
+                     // If we want meters, we should use geography or cast.
+                     // For fairness, let's assume the argument passed in is appropriate for the projection.
+                     // In execute_operation I passed 1000.0 (meters?). If geometry(4326), 1000 degrees is huge.
+                     // Let's assume we cast to geography for radius query to be correct "radius in meters"
+                     // OR we just use the value as is.
+                     // Given user requirement "Redis (GEO)" which uses meters, we should probably compare apples to apples.
+                     // ST_DWithin(geom::geography, ..., meters)
+                    let row = self.client.query_one(
+                        &format!("SELECT count(*) FROM {} WHERE ST_DWithin(geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3)", self.table_name),
+                        &[&center.x(), &center.y(), &radius]
+                    ).await?;
+                    Ok::<i64, anyhow::Error>(row.get(0))
+                })
+             })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
+        let (result, duration) = measure_time(|| -> Result<()> {
+             tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                     let id = 999999999i64; // High ID
+                     let data = "single_insert";
+                     let x = point.x();
+                     let y = point.y();
+                     self.client.execute(
+                         &format!("INSERT INTO {} (id, lon, lat, data, geom) VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($2, $3), 4326))", self.table_name),
+                         &[&id, &x, &y, &data]
+                     ).await?;
+                     Ok::<(), anyhow::Error>(())
+                })
+             })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
+         let (result, duration) = measure_time(|| -> Result<()> {
+             tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                     let id_val = id as i64;
+                     let _row = self.client.query_opt(
+                         &format!("SELECT * FROM {} WHERE id = $1", self.table_name),
+                         &[&id_val]
+                     ).await?;
+                     Ok::<(), anyhow::Error>(())
+                })
+             })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+    
+    fn delete_by_id(&mut self, id: usize) -> Result<Option<Duration>> {
+         let (result, duration) = measure_time(|| -> Result<()> {
+             tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                     let id_val = id as i64;
+                     self.client.execute(
+                         &format!("DELETE FROM {} WHERE id = $1", self.table_name),
+                         &[&id_val]
+                     ).await?;
+                     Ok::<(), anyhow::Error>(())
+                })
+             })
+        });
+        result?;
+        Ok(Some(duration))
+    }
+
+    fn update_geometry(&mut self, id: usize, new_point: Point<f64>) -> Result<Option<Duration>> {
+         let (result, duration) = measure_time(|| -> Result<()> {
+             tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(async {
+                     let id_val = id as i64;
+                     let x = new_point.x();
+                     let y = new_point.y();
+                     self.client.execute(
+                         &format!("UPDATE {} SET geom = ST_SetSRID(ST_MakePoint($2, $3), 4326), lon = $2, lat = $3 WHERE id = $1", self.table_name),
+                         &[&id_val, &x, &y]
+                     ).await?;
+                     Ok::<(), anyhow::Error>(())
+                })
+             })
+        });
+        result?;
+        Ok(Some(duration))
     }
 
     fn cleanup(&mut self) -> Result<()> {

@@ -13,33 +13,44 @@ tr:nth-child(even) { background-color: #f2f2f2; }
 </head>
 <body>
 <h1>Benchmark Report</h1>
-<p>Generated: 2025-12-08T17:05:15.379066+00:00</p>
+<p>Generated: 2026-01-08T15:42:43.807181+00:00</p>
 <h2>Configuration</h2>
 <ul>
-<li>Dataset Sizes: [500]</li>
-<li>Number of Runs: 1</li>
+<li>Dataset Sizes: [10000, 100000]</li>
+<li>Number of Runs: 5</li>
 <li>Systems: ["Spatio", "SpatiaLite", "SurrealDB", "PostGIS", "Redis", "Tile38"]</li>
 </ul>
 <h2>Summary</h2>
 <ul>
-<li>Total Benchmarks: 11</li>
-<li>Total Duration: 0.39s</li>
+<li>Total Benchmarks: 22</li>
+<li>Total Duration: 307.67s</li>
 <li>Overall Winner: <strong>Spatio</strong></li>
 </ul>
 <h2>Detailed Results</h2>
 <table>
 <tr><th>System</th><th>Operation</th><th>Dataset Size</th><th>Throughput (ops/s)</th><th>Latency (ms)</th><th>CPU (%)</th><th>Memory (MB)</th><th>Energy (J)</th></tr>
-<tr><td>Spatio</td><td>Data Ingestion</td><td>500</td><td>104.86</td><td>3.35</td><td>0.13</td><td>12.64</td><td>0.05</td></tr>
-<tr><td>Spatio</td><td>Distance Calculation</td><td>500</td><td>166.16</td><td>0.00</td><td>0.08</td><td>12.91</td><td>0.03</td></tr>
-<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>500</td><td>58.31</td><td>10.80</td><td>0.22</td><td>43.23</td><td>0.09</td></tr>
-<tr><td>SpatiaLite</td><td>Distance Calculation</td><td>500</td><td>138.72</td><td>0.21</td><td>0.11</td><td>50.38</td><td>0.04</td></tr>
-<tr><td>SurrealDB</td><td>Data Ingestion</td><td>500</td><td>25.53</td><td>32.42</td><td>0.69</td><td>53.17</td><td>0.21</td></tr>
-<tr><td>SurrealDB</td><td>Distance Calculation</td><td>500</td><td>120.37</td><td>0.56</td><td>0.10</td><td>53.62</td><td>0.04</td></tr>
-<tr><td>PostGIS</td><td>Data Ingestion</td><td>500</td><td>7.80</td><td>119.86</td><td>0.43</td><td>54.19</td><td>0.68</td></tr>
-<tr><td>PostGIS</td><td>Distance Calculation</td><td>500</td><td>57.54</td><td>9.94</td><td>0.11</td><td>54.38</td><td>0.09</td></tr>
-<tr><td>Redis</td><td>Data Ingestion</td><td>500</td><td>50.10</td><td>5.22</td><td>0.13</td><td>54.64</td><td>0.10</td></tr>
-<tr><td>Redis</td><td>Distance Calculation</td><td>500</td><td>67.28</td><td>6.63</td><td>0.13</td><td>54.73</td><td>0.08</td></tr>
-<tr><td>Tile38</td><td>Data Ingestion</td><td>500</td><td>8.23</td><td>113.67</td><td>0.40</td><td>54.73</td><td>0.64</td></tr>
+<tr><td>Spatio</td><td>Data Ingestion</td><td>10000</td><td>9.68</td><td>89.54</td><td>21.49</td><td>38.50</td><td>9.25</td></tr>
+<tr><td>Spatio</td><td>Distance Calculation</td><td>10000</td><td>177.84</td><td>0.00</td><td>0.07</td><td>39.95</td><td>0.14</td></tr>
+<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>10000</td><td>3.93</td><td>244.63</td><td>92.20</td><td>65.19</td><td>76.85</td></tr>
+<tr><td>SpatiaLite</td><td>Distance Calculation</td><td>10000</td><td>132.37</td><td>0.91</td><td>0.10</td><td>68.41</td><td>0.19</td></tr>
+<tr><td>SurrealDB</td><td>Data Ingestion</td><td>10000</td><td>1.13</td><td>715.75</td><td>107.46</td><td>103.19</td><td>306.88</td></tr>
+<tr><td>SurrealDB</td><td>Distance Calculation</td><td>10000</td><td>68.01</td><td>2.31</td><td>0.13</td><td>113.06</td><td>0.38</td></tr>
+<tr><td>PostGIS</td><td>Data Ingestion</td><td>10000</td><td>0.49</td><td>2042.14</td><td>25.05</td><td>107.66</td><td>205.67</td></tr>
+<tr><td>PostGIS</td><td>Distance Calculation</td><td>10000</td><td>30.84</td><td>25.58</td><td>2.37</td><td>36.83</td><td>1.04</td></tr>
+<tr><td>Redis</td><td>Data Ingestion</td><td>10000</td><td>19.03</td><td>45.17</td><td>2.65</td><td>27.93</td><td>1.73</td></tr>
+<tr><td>Redis</td><td>Distance Calculation</td><td>10000</td><td>34.87</td><td>22.56</td><td>0.14</td><td>26.77</td><td>0.73</td></tr>
+<tr><td>Tile38</td><td>Data Ingestion</td><td>10000</td><td>0.51</td><td>1943.31</td><td>26.03</td><td>22.54</td><td>201.13</td></tr>
+<tr><td>Spatio</td><td>Data Ingestion</td><td>100000</td><td>1.12</td><td>833.35</td><td>97.62</td><td>262.11</td><td>284.05</td></tr>
+<tr><td>Spatio</td><td>Distance Calculation</td><td>100000</td><td>122.51</td><td>0.01</td><td>0.09</td><td>288.89</td><td>0.21</td></tr>
+<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>100000</td><td>0.49</td><td>2028.99</td><td>100.22</td><td>325.26</td><td>665.05</td></tr>
+<tr><td>SpatiaLite</td><td>Distance Calculation</td><td>100000</td><td>103.48</td><td>2.72</td><td>0.15</td><td>239.70</td><td>0.25</td></tr>
+<tr><td>SurrealDB</td><td>Data Ingestion</td><td>100000</td><td>0.11</td><td>6841.11</td><td>104.89</td><td>358.81</td><td>3071.05</td></tr>
+<tr><td>SurrealDB</td><td>Distance Calculation</td><td>100000</td><td>61.36</td><td>7.49</td><td>0.21</td><td>321.79</td><td>0.43</td></tr>
+<tr><td>PostGIS</td><td>Data Ingestion</td><td>100000</td><td>0.05</td><td>21554.29</td><td>24.24</td><td>18.01</td><td>2108.25</td></tr>
+<tr><td>PostGIS</td><td>Distance Calculation</td><td>100000</td><td>11.12</td><td>81.09</td><td>8.06</td><td>23.39</td><td>4.42</td></tr>
+<tr><td>Redis</td><td>Data Ingestion</td><td>100000</td><td>1.52</td><td>637.05</td><td>26.60</td><td>24.44</td><td>68.98</td></tr>
+<tr><td>Redis</td><td>Distance Calculation</td><td>100000</td><td>13.00</td><td>68.82</td><td>6.41</td><td>24.49</td><td>3.41</td></tr>
+<tr><td>Tile38</td><td>Data Ingestion</td><td>100000</td><td>0.05</td><td>21766.21</td><td>24.41</td><td>16.95</td><td>2140.22</td></tr>
 </table>
 </body>
 </html>

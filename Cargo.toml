@@ -6,7 +6,7 @@ rust-version = "1.90.0"
 
 [dependencies]
 # Spatio - the main system we're benchmarking
-spatio = { version = "0.2", features = ["full"] }
+spatio = { version = "0.2.3", features = ["full"] }
 
 # Geospatial libraries for common functionality
 geo = "0.32"

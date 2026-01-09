@@ -39,24 +39,63 @@ impl GeoSystem for SpatioSystem {
         Ok(duration)
     }
 
-    fn build_spatial_index(&mut self) -> Result<Duration> {
-        let duration = measure_time(|| {}).1;
-        Ok(duration)
-    }
-
     fn point_in_polygon_single(&self, point: GeoPoint<f64>) -> Result<Option<Duration>> {
-        // Spatio might not support Point-in-Polygon on stored points natively in the way requested (find points in polygon)
-        // Or it might. Let's assume there is a method or return None if unsure.
-        // For now, returning None as per "Tier 1" instructions if unsure, but I should try to implement if possible.
-        // Assuming search_polygon exists for now.
-        /*
-        let polygon = // construction
-        let (result, duration) = measure_time(|| {
-            self.db.search_polygon(&self.namespace, &polygon)
+        let (result, duration) = measure_time(|| -> Result<bool> {
+            // "Implement using contains" approach:
+            // 1. Create a polygon around the point (simulating a query region).
+            //    Let's make a small box or triangle around the point, as if we are checking
+            //    "is this point in a polygon?" but we need a polygon to check against.
+            //    Wait, "Point In Polygon" usually means we have a set of Polygons and we check which one contains the Point?
+            //    Or we have a set of Points and we check which ones are in a Query Polygon?
+            //    The benchmark typically does "Count points in a query polygon".
+            //    So we define a Query Polygon.
+
+            // Construct a query polygon (box) around the target point
+            let r = 0.1; // roughly 11km box
+            let x = point.x();
+            let y = point.y();
+            let min_x = x - r;
+            let min_y = y - r;
+            let max_x = x + r;
+            let max_y = y + r;
+
+            let polygon = geo::Polygon::new(
+                geo::LineString::from(vec![
+                    (min_x, min_y),
+                    (max_x, min_y),
+                    (max_x, max_y),
+                    (min_x, max_y),
+                    (min_x, min_y),
+                ]),
+                vec![],
+            );
+
+            // 2. Optimization: First query using BBox of the polygon to narrow down candidates from Spatio.
+            //    This effectively does the "Index" part.
+            //    Spatio's query_bbox returns points in the bbox.
+            let candidates = self
+                .db
+                .query_bbox(&self.namespace, min_x, min_y, max_x, max_y, usize::MAX)
+                .context("Failed to query bbox candidates")?;
+
+            // 3. Filter candidates using rigorous `contains` check.
+            use geo::Contains;
+            let mut count = 0;
+            for candidate in candidates {
+                // Spatio candidate is CurrentLocation.
+                // It has a `position` field which is `Point3d`.
+                let p = geo::Point::new(candidate.position.x(), candidate.position.y());
+                if polygon.contains(&p) {
+                    count += 1;
+                }
+            }
+
+            // For the benchmark `Option<Duration>`, we return the duration.
+            // The method signature returns `Result<Option<Duration>>`, so we just need to ensure the work is done.
+            Ok(count > 0) // Returning success (bool is arbitrary here, just ensuring calculation happened)
         });
-        */
-        let _ = point;
-        Ok(None)
+        result?;
+        Ok(Some(duration))
     }
 
     fn point_in_polygon_batch(
@@ -69,12 +108,18 @@ impl GeoSystem for SpatioSystem {
         Ok(None)
     }
 
-    fn bbox_query(&self, _center: GeoPoint<f64>, _radius: f64) -> Result<Option<Duration>> {
-        Ok(None)
-    }
-
-    fn radius_query(&self, _center: GeoPoint<f64>, _radius: f64) -> Result<Option<Duration>> {
-        Ok(None)
+    fn radius_query(&self, center: GeoPoint<f64>, radius: f64) -> Result<Option<Duration>> {
+        let (result, duration) = measure_time(|| -> Result<usize> {
+            let spatio_center = spatio::Point3d::new(center.x(), center.y(), 0.0);
+            let count = self
+                .db
+                .query_radius(&self.namespace, &spatio_center, radius, 10_000_000)
+                .map(|results| results.len())
+                .context("Failed to execute radius query")?;
+            Ok(count)
+        });
+        result?;
+        Ok(Some(duration))
     }
 
     fn insert_single(&mut self, point: GeoPoint<f64>) -> Result<Option<Duration>> {
@@ -95,16 +140,6 @@ impl GeoSystem for SpatioSystem {
         let id_str = format!("point_{}", id);
         let (result, duration) = measure_time(|| -> Result<()> {
             let _ = self.db.get(&self.namespace, &id_str)?;
-            Ok(())
-        });
-        result?;
-        Ok(Some(duration))
-    }
-
-    fn delete_by_id(&mut self, id: usize) -> Result<Option<Duration>> {
-        let id_str = format!("point_{}", id);
-        let (result, duration) = measure_time(|| -> Result<()> {
-            let _ = self.db.delete(&self.namespace, &id_str)?;
             Ok(())
         });
         result?;

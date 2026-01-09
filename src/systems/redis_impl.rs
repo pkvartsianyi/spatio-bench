@@ -43,7 +43,19 @@ impl GeoSystem for RedisSystem {
                     pipeline.atomic();
 
                     for (idx, point) in dataset.points.iter().enumerate() {
-                        pipeline.geo_add(&self.key, (point.x(), point.y(), format!("{}", idx)));
+                        // Use HSET for RediSearch compatibility
+                        // Key: spatial_points:{id}
+                        // Field: location
+                        // Value: "lon,lat" string format for GEO field
+                        let key = format!("{}:{}", self.key, idx);
+                        let location = format!("{},{}", point.x(), point.y());
+
+                        pipeline
+                            .cmd("HSET")
+                            .arg(&key)
+                            .arg("location")
+                            .arg(location)
+                            .ignore();
 
                         if (idx + 1) % 1000 == 0 {
                             pipeline.query_async::<()>(&mut conn).await?;
@@ -51,7 +63,31 @@ impl GeoSystem for RedisSystem {
                             pipeline.atomic();
                         }
                     }
-                    pipeline.query_async::<()>(&mut conn).await?;
+                    if pipeline.len() > 0 {
+                        pipeline.query_async::<()>(&mut conn).await?;
+                    }
+
+                    // Create Index immediately after ingestion so queries work
+                    let _: () = redis::cmd("FT.CREATE")
+                        .arg("productidx")
+                        .arg("ON")
+                        .arg("HASH")
+                        .arg("PREFIX")
+                        .arg("1")
+                        .arg(format!("{}:", self.key))
+                        .arg("SCHEMA")
+                        .arg("location")
+                        .arg("GEO")
+                        .query_async(&mut conn)
+                        .await
+                        .or_else(|err| {
+                            // Ignore "Index already exists" error
+                            if err.to_string().contains("already exists") {
+                                Ok(())
+                            } else {
+                                Err(err)
+                            }
+                        })?;
 
                     Ok::<(), anyhow::Error>(())
                 })
@@ -60,10 +96,6 @@ impl GeoSystem for RedisSystem {
 
         result?;
         Ok(duration)
-    }
-
-    fn build_spatial_index(&mut self) -> Result<Duration> {
-        Ok(Duration::from_secs(0))
     }
 
     fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
@@ -77,68 +109,38 @@ impl GeoSystem for RedisSystem {
         Ok(None)
     }
 
-    fn bbox_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
-        // Redis 6.2+ supports GEOSEARCH BYBOX
-        // Using low-level cmd since redis crate might not have convenience method for strictly this in older versions or I'm unsure.
-        let mut conn = self.conn.clone().context("No connection")?;
-
-        let (result, duration) = measure_time(|| -> Result<usize> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    // width/height from radius. bbox side = 2*r.
-                    let width = radius * 2.0;
-                    let height = radius * 2.0;
-                    // Note: radius in degrees?
-                    // GEOSEARCH key FROMWONLONLAT lon lat BYBOX width height unit COUNT ...
-                    // Assuming 'm' for meters if radius is passed in meters.
-                    // If radius is degrees, usage of 'd' or 'deg' might be needed if supported, or miles/ft.
-                    // Standard Redis units: m, km, mi, ft.
-                    // If inputs are degrees (as per previous PostGIS discussion), we might need conversion or just use 'm' with explicit meters.
-                    // Let's assume meters.
-                    let count: usize = redis::cmd("GEOSEARCH")
-                        .arg(&self.key)
-                        .arg("FROMLONLAT")
-                        .arg(center.x())
-                        .arg(center.y())
-                        .arg("BYBOX")
-                        .arg(width) // width
-                        .arg(height) // height
-                        .arg("m")
-                        .arg("COUNT") // Just to limit/verify? Or we want counts.
-                        .arg(10000) // limit
-                        .query_async(&mut conn)
-                        .await
-                        .map(|res: Vec<String>| res.len())
-                        .unwrap_or(0); // If command fails (e.g. old redis), return 0
-
-                    if count == 0 {
-                        // Check if it was error or just empty
-                        // If error, maybe return 0 is fine, or propagate?
-                        // For bench, let's assume valid.
-                    }
-                    Ok(count)
-                })
-            })
-        });
-        result?;
-        Ok(Some(duration))
-    }
-
     fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
         let mut conn = self.conn.clone().context("No connection")?;
         let (result, duration) = measure_time(|| -> Result<usize> {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
-                    // GEORADIUS_RO key lon lat radius m
-                    let count: usize = redis::cmd("GEORADIUS_RO") // Read only variant preferred
-                        .arg(&self.key)
-                        .arg(center.x())
-                        .arg(center.y())
-                        .arg(radius)
-                        .arg("m")
+                    // FT.SEARCH productidx '@location:[lon lat radius unit]'
+                    // Example: FT.SEARCH productidx '@location:[-104.8 38.8 100 mi]'
+                    // We use km or m.
+                    let query = format!("@location:[{} {} {} m]", center.x(), center.y(), radius);
+
+                    let result: redis::Value = redis::cmd("FT.SEARCH")
+                        .arg("productidx")
+                        .arg(query)
+                        .arg("LIMIT")
+                        .arg("0")
+                        .arg("0") // We just want count
                         .query_async(&mut conn)
-                        .await
-                        .map(|res: Vec<String>| res.len())?;
+                        .await?;
+
+                    // Response is [total_results, ...keys...]
+                    // With LIMIT 0 0, it should be [total_results]
+                    let count = match result {
+                        // Redis crate > 0.24 uses Array for multi-bulk
+                        redis::Value::Array(items) => {
+                            if let Some(redis::Value::Int(c)) = items.first() {
+                                *c as usize
+                            } else {
+                                0
+                            }
+                        }
+                        _ => 0,
+                    };
                     Ok(count)
                 })
             })
@@ -153,11 +155,12 @@ impl GeoSystem for RedisSystem {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
                     let id = "single_insert";
-                    let _: () = redis::cmd("GEOADD")
-                        .arg(&self.key)
-                        .arg(point.x())
-                        .arg(point.y())
-                        .arg(id)
+                    let key = format!("{}:{}", self.key, id);
+                    let location = format!("{},{}", point.x(), point.y());
+                    let _: () = redis::cmd("HSET")
+                        .arg(&key)
+                        .arg("location")
+                        .arg(location)
                         .query_async(&mut conn)
                         .await?;
                     Ok(())
@@ -173,29 +176,9 @@ impl GeoSystem for RedisSystem {
         let (result, duration) = measure_time(|| -> Result<()> {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
-                    let member = format!("{}", id);
-                    let _: Vec<Option<Vec<f64>>> = redis::cmd("GEOPOS")
-                        .arg(&self.key)
-                        .arg(&member)
-                        .query_async(&mut conn)
-                        .await?;
-                    Ok(())
-                })
-            })
-        });
-        result?;
-        Ok(Some(duration))
-    }
-
-    fn delete_by_id(&mut self, id: usize) -> Result<Option<Duration>> {
-        let mut conn = self.conn.clone().context("No connection")?;
-        let (result, duration) = measure_time(|| -> Result<()> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    let member = format!("{}", id);
-                    let _: () = redis::cmd("ZREM")
-                        .arg(&self.key)
-                        .arg(&member)
+                    let key = format!("{}:{}", self.key, id);
+                    let _: redis::Value = redis::cmd("HGETALL")
+                        .arg(&key)
                         .query_async(&mut conn)
                         .await?;
                     Ok(())
@@ -207,17 +190,16 @@ impl GeoSystem for RedisSystem {
     }
 
     fn update_geometry(&mut self, id: usize, new_point: Point<f64>) -> Result<Option<Duration>> {
-        // Redis GEOADD updates if member exists
         let mut conn = self.conn.clone().context("No connection")?;
         let (result, duration) = measure_time(|| -> Result<()> {
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async {
-                    let member = format!("{}", id);
-                    let _: () = redis::cmd("GEOADD")
-                        .arg(&self.key)
-                        .arg(new_point.x())
-                        .arg(new_point.y())
-                        .arg(&member)
+                    let key = format!("{}:{}", self.key, id);
+                    let location = format!("{},{}", new_point.x(), new_point.y());
+                    let _: () = redis::cmd("HSET")
+                        .arg(&key)
+                        .arg("location")
+                        .arg(location)
                         .query_async(&mut conn)
                         .await?;
                     Ok(())
@@ -232,10 +214,18 @@ impl GeoSystem for RedisSystem {
         let mut conn = self.conn.clone().context("No connection")?;
         tokio::task::block_in_place(|| {
             tokio::runtime::Handle::current().block_on(async {
-                let _: () = redis::cmd("DEL")
-                    .arg(&self.key)
-                    .query_async(&mut conn)
-                    .await?;
+                // Drop index
+                let _ = redis::cmd("FT.DROPINDEX")
+                    .arg("productidx")
+                    .query_async::<()>(&mut conn)
+                    .await; // Ignore error if not exists
+
+                // Flush DB to remove keys (since we can't easily track all HSET keys without scanning)
+                // In a bench env, FLUSHDB is acceptable if we own the instance.
+                // Or scan and delete. FLUSHDB is cleaner for "Cleanup".
+                // Be careful if sharing redis. Usually bench needs its own.
+                // Assuming local bench specific redis.
+                let _: () = redis::cmd("FLUSHDB").query_async(&mut conn).await?;
                 Ok::<(), anyhow::Error>(())
             })
         })

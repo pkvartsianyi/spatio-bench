@@ -41,7 +41,6 @@ pub enum SystemType {
     SurrealDB,
     PostGIS,
     Redis,
-    Tile38,
 }
 
 impl fmt::Display for SystemType {
@@ -52,7 +51,6 @@ impl fmt::Display for SystemType {
             SystemType::SurrealDB => write!(f, "SurrealDB"),
             SystemType::PostGIS => write!(f, "PostGIS"),
             SystemType::Redis => write!(f, "Redis"),
-            SystemType::Tile38 => write!(f, "Tile38"),
         }
     }
 }
@@ -65,7 +63,6 @@ impl SystemType {
             SystemType::SurrealDB,
             SystemType::PostGIS,
             SystemType::Redis,
-            SystemType::Tile38,
         ]
     }
 }
@@ -73,14 +70,11 @@ impl SystemType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum OperationType {
     DataIngestion,
-    IndexBuild,
     PointInPolygonSingle,
     PointInPolygonBatch,
-    BBoxQuery,
     RadiusQuery,
     InsertSingle,
     ReadById,
-    DeleteById,
     UpdateGeometry,
 }
 
@@ -88,14 +82,11 @@ impl fmt::Display for OperationType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             OperationType::DataIngestion => write!(f, "Data Ingestion"),
-            OperationType::IndexBuild => write!(f, "Index Build"),
             OperationType::PointInPolygonSingle => write!(f, "Point in Polygon (Single)"),
             OperationType::PointInPolygonBatch => write!(f, "Point in Polygon (Batch)"),
-            OperationType::BBoxQuery => write!(f, "Bounding Box Query"),
             OperationType::RadiusQuery => write!(f, "Radius Query"),
             OperationType::InsertSingle => write!(f, "Insert (Single)"),
             OperationType::ReadById => write!(f, "Read by ID"),
-            OperationType::DeleteById => write!(f, "Delete by ID"),
             OperationType::UpdateGeometry => write!(f, "Update Geometry"),
         }
     }
@@ -105,14 +96,11 @@ impl OperationType {
     pub fn all() -> Vec<OperationType> {
         vec![
             OperationType::DataIngestion,
-            OperationType::IndexBuild,
             OperationType::PointInPolygonSingle,
             OperationType::PointInPolygonBatch,
-            OperationType::BBoxQuery,
             OperationType::RadiusQuery,
             OperationType::InsertSingle,
             OperationType::ReadById,
-            OperationType::DeleteById,
             OperationType::UpdateGeometry,
         ]
     }
@@ -176,17 +164,13 @@ impl BenchmarkRunner {
                             println!("      Skipped: Not natively supported by {}", system_type);
                         }
                         Err(e) => {
-                            return Err(anyhow::anyhow!(
+                            return Err(e.context(format!(
                                 "BENCHMARK FAILED\n\
                                  System: {}\n\
                                  Operation: {}\n\
-                                 Dataset Size: {}\n\
-                                 Error: {}",
-                                system_type,
-                                operation,
-                                dataset_size,
-                                e
-                            ));
+                                 Dataset Size: {}",
+                                system_type, operation, dataset_size
+                            )));
                         }
                     }
                 }
@@ -223,15 +207,31 @@ impl BenchmarkRunner {
                 systems::redis_impl::RedisSystem::new()
                     .context(format!("Failed to initialize {} system", system))?,
             ),
-            SystemType::Tile38 => Box::new(
-                systems::tile38_impl::Tile38System::new()
-                    .context(format!("Failed to initialize {} system", system))?,
-            ),
         };
 
         let mut collector = metrics::MetricsCollector::new();
 
         for warmup_idx in 0..self.config.warmup_runs {
+            // Setup data for non-ingestion operations
+            if operation != OperationType::DataIngestion {
+                geo_system.ingest_data(&dataset).context(format!(
+                    "Warmup setup ingestion failed for run {} for {} - {}",
+                    warmup_idx + 1,
+                    system,
+                    operation
+                ))?;
+
+                // For query operations, ensure spatial index is built
+                if matches!(
+                    operation,
+                    OperationType::PointInPolygonSingle
+                        | OperationType::PointInPolygonBatch
+                        | OperationType::RadiusQuery
+                ) {
+                    // geo_system.build_spatial_index() removed
+                }
+            }
+
             match self.execute_operation(&mut *geo_system, operation, &dataset) {
                 Ok(_) => {}
                 Err(e) if e.to_string().contains("Operation not supported") => {
@@ -253,6 +253,29 @@ impl BenchmarkRunner {
 
         collector.start();
         for i in 0..self.config.num_runs {
+            // Setup data for non-ingestion operations
+            if operation != OperationType::DataIngestion {
+                // We don't measure this ingestion
+                geo_system.ingest_data(&dataset).context(format!(
+                    "Setup ingestion failed for run {}/{} for {} - {}",
+                    i + 1,
+                    self.config.num_runs,
+                    system,
+                    operation
+                ))?;
+
+                // For query operations, ensure spatial index is built
+                if matches!(
+                    operation,
+                    OperationType::PointInPolygonSingle
+                        | OperationType::PointInPolygonBatch
+                        | OperationType::RadiusQuery
+                ) {
+                    // geo_system.build_spatial_index() removed.
+                    // Indexing should be implicit or part of ingestion if needed.
+                }
+            }
+
             collector.sample();
             let duration = match self.execute_operation(&mut *geo_system, operation, &dataset) {
                 Ok(dur) => dur,
@@ -298,7 +321,6 @@ impl BenchmarkRunner {
     ) -> Result<std::time::Duration> {
         let duration = match operation {
             OperationType::DataIngestion => system.ingest_data(dataset)?,
-            OperationType::IndexBuild => system.build_spatial_index()?,
             OperationType::PointInPolygonSingle => {
                 // Pick a random point from dataset or generate one
                 // For simplicity, let's use the center of the dataset or a point from it
@@ -319,19 +341,6 @@ impl BenchmarkRunner {
                     .copied()
                     .unwrap_or(geo_types::Point::new(0.0, 0.0));
                 match system.point_in_polygon_batch(point, 100)? {
-                    Some(dur) => dur,
-                    None => return Err(anyhow::anyhow!("Operation not supported")),
-                }
-            }
-            OperationType::BBoxQuery => {
-                // Construct a bbox around the center
-                let center = dataset
-                    .points
-                    .first()
-                    .copied()
-                    .unwrap_or(geo_types::Point::new(0.0, 0.0));
-                match system.bbox_query(center, 0.1)? {
-                    // 0.1 degree radius roughly
                     Some(dur) => dur,
                     None => return Err(anyhow::anyhow!("Operation not supported")),
                 }
@@ -359,10 +368,7 @@ impl BenchmarkRunner {
                 Some(dur) => dur,
                 None => return Err(anyhow::anyhow!("Operation not supported")),
             },
-            OperationType::DeleteById => match system.delete_by_id(0)? {
-                Some(dur) => dur,
-                None => return Err(anyhow::anyhow!("Operation not supported")),
-            },
+
             OperationType::UpdateGeometry => {
                 let point = geo_types::Point::new(1.0, 1.0);
                 match system.update_geometry(0, point)? {

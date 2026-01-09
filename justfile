@@ -26,6 +26,11 @@ bench:
 bench-full:
     ./target/release/spatio-bench -s 10000,100000,1000000 -r 5 -w 2
 
+# Run all benchmarks (standard)
+bench-all:
+    cargo build --release --bin spatio-bench
+    ./target/release/spatio-bench -s 10000,100000 -r 5
+
 # Run benchmark with custom sizes
 bench-custom sizes runs="5":
     ./target/release/spatio-bench -s {{sizes}} -r {{runs}}
@@ -42,7 +47,7 @@ serve:
 # Run benchmark, generate visualizations, and serve
 bench-serve:
     cargo build --release --bin spatio-bench
-    ./target/release/spatio-bench -s 10000,100000,1000000 -r 5
+    ./target/release/spatio-bench -s 10000,100000 -r 5
     cargo build --release --bin visualize
     ./target/release/visualize
     @echo "Benchmark complete! Starting server..."
@@ -160,5 +165,4 @@ bench-external: docker-up
     ./target/release/spatio-bench --systems postgis,redis,tile38 -s 1000,10000 -r 3
 
 # Benchmark all systems (requires Docker)
-bench-all: docker-up
-    ./target/release/spatio-bench -s 10000,100000 -r 5
+all: docker-up bench-serve

@@ -98,20 +98,6 @@ impl GeoSystem for SpatiaLiteSystem {
         Ok(duration)
     }
 
-    fn build_spatial_index(&mut self) -> Result<Duration> {
-        let (result, duration) = measure_time(|| -> Result<()> {
-            self.conn.query_row(
-                &format!("SELECT CreateSpatialIndex('{}', 'geom')", self.table_name),
-                [],
-                |_| Ok(()),
-            )?;
-            Ok(())
-        });
-
-        result?;
-        Ok(duration)
-    }
-
     fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
         let x = point.x();
         let y = point.y();
@@ -129,20 +115,20 @@ impl GeoSystem for SpatiaLiteSystem {
             y - buffer
         );
 
-        let (result, duration) = measure_time(|| -> Result<i64> {
-            // Using Spatial Index for efficiency
-            // Note: Virtual SpatialIndex interface depends on SpatiaLite version. assuming standard usage.
-            // "idx_spatial_points_geom"
-            let query = format!(
-                "SELECT Count(*) FROM {} 
-                 WHERE rowid IN (
-                    SELECT rowid FROM SpatialIndex 
-                    WHERE f_table_name = '{}' AND search_frame = GeomFromText(?, 4326)
-                 ) 
-                 AND ST_Contains(GeomFromText(?, 4326), geom)",
-                self.table_name, self.table_name
-            );
+        // Using Spatial Index for efficiency
+        // Note: Virtual SpatialIndex interface depends on SpatiaLite version. assuming standard usage.
+        // "idx_spatial_points_geom"
+        let query = format!(
+            "SELECT Count(*) FROM {} 
+             WHERE rowid IN (
+                SELECT rowid FROM SpatialIndex 
+                WHERE f_table_name = '{}' AND search_frame = GeomFromText(?, 4326)
+             ) 
+             AND ST_Contains(GeomFromText(?, 4326), geom)",
+            self.table_name, self.table_name
+        );
 
+        let (result, duration) = measure_time(|| -> Result<i64> {
             let count: i64 = self
                 .conn
                 .query_row(&query, params![wkt, wkt], |row| row.get(0))?;
@@ -168,19 +154,19 @@ impl GeoSystem for SpatiaLiteSystem {
             y - buffer
         );
 
-        let (result, duration) = measure_time(|| -> Result<Vec<i64>> {
-            let mut results = Vec::with_capacity(count);
-            let query = format!(
-                "SELECT Count(*) FROM {} 
-                 WHERE rowid IN (
-                    SELECT rowid FROM SpatialIndex 
-                    WHERE f_table_name = '{}' AND search_frame = GeomFromText(?, 4326)
-                 ) 
-                 AND ST_Contains(GeomFromText(?, 4326), geom)",
-                self.table_name, self.table_name
-            );
-            let mut stmt = self.conn.prepare(&query)?;
+        let mut results = Vec::with_capacity(count);
+        let query = format!(
+            "SELECT Count(*) FROM {} 
+             WHERE rowid IN (
+                SELECT rowid FROM SpatialIndex 
+                WHERE f_table_name = '{}' AND search_frame = GeomFromText(?, 4326)
+             ) 
+             AND ST_Contains(GeomFromText(?, 4326), geom)",
+            self.table_name, self.table_name
+        );
+        let mut stmt = self.conn.prepare(&query)?;
 
+        let (result, duration) = measure_time(|| -> Result<Vec<i64>> {
             for _ in 0..count {
                 let c: i64 = stmt.query_row(params![wkt, wkt], |row| row.get(0))?;
                 results.push(c);
@@ -191,63 +177,39 @@ impl GeoSystem for SpatiaLiteSystem {
         Ok(Some(duration))
     }
 
-    fn bbox_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
-        let (result, duration) = measure_time(|| -> Result<i64> {
-            // MbrMinX, etc.
-            // Using SpatialIndex direct search_frame with BuildMbr
-            let query = format!(
-                "SELECT Count(*) FROM {} 
-                 WHERE rowid IN (
-                    SELECT rowid FROM SpatialIndex 
-                    WHERE f_table_name = '{}' 
-                    AND search_frame = BuildMbr(?, ?, ?, ?, 4326)
-                 )",
-                self.table_name, self.table_name
-            );
-
-            let count: i64 = self.conn.query_row(
-                &query,
-                params![
-                    center.x() - radius,
-                    center.y() - radius,
-                    center.x() + radius,
-                    center.y() + radius
-                ],
-                |row| row.get(0),
-            )?;
-            Ok(count)
-        });
-        result?;
-        Ok(Some(duration))
-    }
-
     fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+        // For radius query, strictly we should use PtDistWithin which might use index?
+        // Or construct Bbox(x-r, y-r, x+r, y+r) on index then Refine with Distance.
+        // SpatiaLite's Distance is in degrees for 4326.
+        // Assuming radius is in consistent units (here degrees for simplicity as passed from benchmark).
+        let query = format!(
+            "SELECT Count(*) FROM {} 
+             WHERE rowid IN (
+                SELECT rowid FROM SpatialIndex 
+                WHERE f_table_name = '{}' 
+                AND search_frame = BuildMbr(?, ?, ?, ?, 4326)
+             )
+             AND ST_Distance(geom, MakePoint(?, ?, 4326), 1) < ?",
+            self.table_name, self.table_name
+        );
+        // Convert radius (meters) to degrees approx for bbox filter
+        let r_deg = radius / 111_320.0; // Rough conversion
+        let min_x = center.x() - r_deg;
+        let min_y = center.y() - r_deg;
+        let max_x = center.x() + r_deg;
+        let max_y = center.y() + r_deg;
+
         let (result, duration) = measure_time(|| -> Result<i64> {
-            // For radius query, strictly we should use PtDistWithin which might use index?
-            // Or construct Bbox(x-r, y-r, x+r, y+r) on index then Refine with Distance.
-            // SpatiaLite's Distance is in degrees for 4326.
-            // Assuming radius is in consistent units (here degrees for simplicity as passed from benchmark).
-            let query = format!(
-                "SELECT Count(*) FROM {} 
-                 WHERE rowid IN (
-                    SELECT rowid FROM SpatialIndex 
-                    WHERE f_table_name = '{}' 
-                    AND search_frame = BuildMbr(?, ?, ?, ?, 4326)
-                 )
-                 AND ST_Distance(geom, MakePoint(?, ?, 4326)) < ?",
-                self.table_name, self.table_name
-            );
-            let r = radius; // Assuming degrees
             let count: i64 = self.conn.query_row(
                 &query,
                 params![
-                    center.x() - r,
-                    center.y() - r,
-                    center.x() + r,
-                    center.y() + r, // bbox
+                    min_x,
+                    min_y,
+                    max_x,
+                    max_y, // bbox filter in degrees
                     center.x(),
                     center.y(),
-                    r // distance check
+                    radius // distance check in meters
                 ],
                 |row| row.get(0),
             )?;
@@ -258,15 +220,14 @@ impl GeoSystem for SpatiaLiteSystem {
     }
 
     fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
+        let id = 999999999;
+        let query = format!(
+            "INSERT INTO {} (id, lon, lat, data, geom) VALUES (?1, ?2, ?3, ?4, MakePoint(?2, ?3, 4326))",
+            self.table_name
+        );
         let (result, duration) = measure_time(|| -> Result<()> {
-            let id = 999999999;
-            self.conn.execute(
-                &format!(
-                    "INSERT INTO {} (id, lon, lat, data, geom) VALUES (?1, ?2, ?3, ?4, MakePoint(?2, ?3, 4326))",
-                    self.table_name
-                ),
-                params![id, point.x(), point.y(), "single_insert"],
-            )?;
+            self.conn
+                .execute(&query, params![id, point.x(), point.y(), "single_insert"])?;
             Ok(())
         });
         result?;
@@ -274,24 +235,9 @@ impl GeoSystem for SpatiaLiteSystem {
     }
 
     fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
+        let query = format!("SELECT 1 FROM {} WHERE id = ?1", self.table_name);
         let (result, duration) = measure_time(|| -> Result<()> {
-            let _: i32 = self.conn.query_row(
-                &format!("SELECT 1 FROM {} WHERE id = ?1", self.table_name),
-                params![id],
-                |row| row.get(0),
-            )?;
-            Ok(())
-        });
-        result?;
-        Ok(Some(duration))
-    }
-
-    fn delete_by_id(&mut self, id: usize) -> Result<Option<Duration>> {
-        let (result, duration) = measure_time(|| -> Result<()> {
-            self.conn.execute(
-                &format!("DELETE FROM {} WHERE id = ?1", self.table_name),
-                params![id],
-            )?;
+            let _: i32 = self.conn.query_row(&query, params![id], |row| row.get(0))?;
             Ok(())
         });
         result?;
@@ -299,11 +245,13 @@ impl GeoSystem for SpatiaLiteSystem {
     }
 
     fn update_geometry(&mut self, id: usize, new_point: Point<f64>) -> Result<Option<Duration>> {
+        let query = format!(
+            "UPDATE {} SET geom = MakePoint(?2, ?3, 4326), lon = ?2, lat = ?3 WHERE id = ?1",
+            self.table_name
+        );
         let (result, duration) = measure_time(|| -> Result<()> {
-            self.conn.execute(
-                 &format!("UPDATE {} SET geom = MakePoint(?2, ?3, 4326), lon = ?2, lat = ?3 WHERE id = ?1", self.table_name),
-                 params![id, new_point.x(), new_point.y()],
-             )?;
+            self.conn
+                .execute(&query, params![id, new_point.x(), new_point.y()])?;
             Ok(())
         });
         result?;

@@ -68,7 +68,17 @@ async fn main() -> Result<()> {
     println!("\n{}", "Starting benchmark execution...".bold().green());
     println!("{}", "═".repeat(80).cyan());
 
-    let results = runner.run_all().await?;
+    let results = match runner.run_all().await {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("\n{}", "FATAL ERROR:".bold().red());
+            eprintln!("Error: {}", e);
+            for (i, cause) in e.chain().skip(1).enumerate() {
+                eprintln!("  Caused by [{}]: {}", i, cause);
+            }
+            std::process::exit(1);
+        }
+    };
 
     println!("\n{}", "Benchmark execution completed!".bold().green());
     println!("{}", "═".repeat(80).cyan());
@@ -189,9 +199,8 @@ fn parse_systems(names: &[String]) -> Result<Vec<SystemType>> {
             "surrealdb" => systems.push(SystemType::SurrealDB),
             "postgis" => systems.push(SystemType::PostGIS),
             "redis" => systems.push(SystemType::Redis),
-            "tile38" => systems.push(SystemType::Tile38),
             _ => anyhow::bail!(
-                "Unknown system: {}. Valid options: spatio, spatialite, surrealdb, postgis, redis, tile38",
+                "Unknown system: {}. Valid options: spatio, spatialite, surrealdb, postgis, redis",
                 name
             ),
         }

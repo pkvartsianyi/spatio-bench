@@ -244,65 +244,129 @@
             </div>
 
             <div class="charts-section">
-                <h3 style="color: #667eea; margin-bottom: 20px;">Performance Comparison</h3>
+                <h3 style="color: #667eea; margin-bottom: 20px;">Embedded Systems Comparison (In-Process)</h3>
 
                 <div class="charts-grid">
                     <div class="chart-container">
                         <div class="chart-title">Data Ingestion - Throughput (ops/s)</div>
-                        <div id="throughput-ingestion-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="throughput-ingestion-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
 
                     <div class="chart-container">
                         <div class="chart-title">Distance Calculation - Throughput (ops/s)</div>
-                        <div id="throughput-distance-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="throughput-distance-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
                 </div>
 
                 <div class="charts-grid">
                     <div class="chart-container">
                         <div class="chart-title">Data Ingestion - Latency P95 (ms)</div>
-                        <div id="latency-ingestion-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="latency-ingestion-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
 
                     <div class="chart-container">
                         <div class="chart-title">Distance Calculation - Latency P95 (ms)</div>
-                        <div id="latency-distance-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="latency-distance-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
                 </div>
 
                 <div class="charts-grid">
                     <div class="chart-container">
                         <div class="chart-title">Data Ingestion - Memory Usage (MB)</div>
-                        <div id="memory-ingestion-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="memory-ingestion-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
 
                     <div class="chart-container">
                         <div class="chart-title">Distance Calculation - Memory Usage (MB)</div>
-                        <div id="memory-distance-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="memory-distance-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
                 </div>
 
                 <div class="charts-grid">
                     <div class="chart-container">
                         <div class="chart-title">Data Ingestion - CPU Usage (%)</div>
-                        <div id="cpu-ingestion-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="cpu-ingestion-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
 
                     <div class="chart-container">
                         <div class="chart-title">Distance Calculation - CPU Usage (%)</div>
-                        <div id="cpu-distance-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="cpu-distance-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
                 </div>
 
                 <div class="charts-grid">
                     <div class="chart-container">
                         <div class="chart-title">Data Ingestion - Energy (J)</div>
-                        <div id="energy-ingestion-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="energy-ingestion-embedded-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
 
                     <div class="chart-container">
                         <div class="chart-title">Distance Calculation - Energy (J)</div>
-                        <div id="energy-distance-{{ analysis.dataset_size }}" class="chart"></div>
+                        <div id="energy-distance-embedded-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-section">
+                <h3 style="color: #667eea; margin-bottom: 20px;">Server Systems Comparison (Remote/Service)</h3>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Data Ingestion - Throughput (ops/s)</div>
+                        <div id="throughput-ingestion-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Distance Calculation - Throughput (ops/s)</div>
+                        <div id="throughput-distance-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Data Ingestion - Latency P95 (ms)</div>
+                        <div id="latency-ingestion-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Distance Calculation - Latency P95 (ms)</div>
+                        <div id="latency-distance-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Data Ingestion - Memory Usage (MB)</div>
+                        <div id="memory-ingestion-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Distance Calculation - Memory Usage (MB)</div>
+                        <div id="memory-distance-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Data Ingestion - CPU Usage (%)</div>
+                        <div id="cpu-ingestion-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Distance Calculation - CPU Usage (%)</div>
+                        <div id="cpu-distance-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Data Ingestion - Energy (J)</div>
+                        <div id="energy-ingestion-server-{{ analysis.dataset_size }}" class="chart"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Distance Calculation - Energy (J)</div>
+                        <div id="energy-distance-server-{{ analysis.dataset_size }}" class="chart"></div>
                     </div>
                 </div>
             </div>
@@ -366,6 +430,8 @@
 
     <script>
         const colorPalette = ['#667eea', '#00D7FF', '#00FF87', '#FFAF00', '#FF6B6B', '#9C27B0'];
+        const embeddedSystems = ['Spatio', 'SpatiaLite', 'SurrealDB'];
+        const serverSystems = ['Spatio', 'PostGIS', 'Redis', 'Tile38'];
 
         fetch('data.json')
             .then(response => response.json())
@@ -385,15 +451,17 @@
                     const sizeData = data.filter(r => r['Dataset Size'] === size);
                     const operations = [...new Set(sizeData.map(r => r.Operation))];
 
-                    function createBarChartForOperation(chartId, operation, metric, yAxisName) {
+                    function createBarChartForOperation(chartId, operation, metric, yAxisName, allowedSystems) {
                         const chartDom = document.getElementById(chartId);
                         if (!chartDom) return;
 
                         const chart = echarts.init(chartDom);
 
-                        const series = systems.map(system => {
+                        const series = allowedSystems.map(system => {
                             const record = sizeData.find(r => r.System === system && r.Operation === operation);
                             const value = record ? record[metric] : 0;
+                            // Only include if system exists in data
+                            if (!systems.includes(system)) return null;
 
                             return {
                                 name: system,
@@ -401,7 +469,7 @@
                                 data: [value],
                                 itemStyle: { color: colors[system] }
                             };
-                        });
+                        }).filter(s => s !== null);
 
                         const option = {
                             tooltip: {
@@ -409,7 +477,7 @@
                                 axisPointer: { type: 'shadow' }
                             },
                             legend: {
-                                data: systems,
+                                data: series.map(s => s.name),
                                 bottom: 5
                             },
                             grid: {
@@ -433,77 +501,47 @@
                         window.addEventListener('resize', () => chart.resize());
                     }
 
-                    // Create charts for Data Ingestion
-                    createBarChartForOperation(
-                        `throughput-ingestion-${size}`,
-                        'Data Ingestion',
-                        'Throughput (ops/s)',
-                        'Throughput (ops/s)'
-                    );
+                    // --- Embedded Systems Charts ---
+                    createBarChartForOperation(`throughput-ingestion-embedded-${size}`, 'Data Ingestion', 'Throughput (ops/s)', 'Throughput (ops/s)', embeddedSystems);
+                    createBarChartForOperation(`latency-ingestion-embedded-${size}`, 'Data Ingestion', 'Latency P95 (ms)', 'Latency (ms)', embeddedSystems);
+                    createBarChartForOperation(`memory-ingestion-embedded-${size}`, 'Data Ingestion', 'Memory Avg (MB)', 'Memory (MB)', embeddedSystems);
+                    createBarChartForOperation(`cpu-ingestion-embedded-${size}`, 'Data Ingestion', 'CPU Avg (%)', 'CPU (%)', embeddedSystems);
+                    createBarChartForOperation(`energy-ingestion-embedded-${size}`, 'Data Ingestion', 'Energy (J)', 'Energy (J)', embeddedSystems);
 
-                    createBarChartForOperation(
-                        `latency-ingestion-${size}`,
-                        'Data Ingestion',
-                        'Latency P95 (ms)',
-                        'Latency (ms)'
-                    );
+                    // Note: Check actual operation name in data (Distance Calculation vs Radius Query)
+                    // The data.json still has "Distance Calculation" or "Radius Query" depending on run.
+                    // The previous data.json had "Distance Calculation".
+                    // The updated code uses "Radius Query". 
+                    // To be safe, we can try both or depend on what's in 'operations' array?
+                    // But here we hardcode. Let's assume the user ran the new code so it's "Radius Query".
+                    // Wait, the new code uses "Radius Query" enum but ToString might allow override?
+                    // In `lib.rs`: OperationType::RadiusQuery => "Radius Query"
+                    // Let's assume "Radius Query", but better: check if "Distance Calculation" exists and use it if so (compat).
+                    
+                    let distOp = 'Radius Query';
+                    if (!operations.includes(distOp) && operations.includes('Distance Calculation')) {
+                        distOp = 'Distance Calculation';
+                    }
 
-                    createBarChartForOperation(
-                        `memory-ingestion-${size}`,
-                        'Data Ingestion',
-                        'Memory Avg (MB)',
-                        'Memory (MB)'
-                    );
+                    createBarChartForOperation(`throughput-distance-embedded-${size}`, distOp, 'Throughput (ops/s)', 'Throughput (ops/s)', embeddedSystems);
+                    createBarChartForOperation(`latency-distance-embedded-${size}`, distOp, 'Latency P95 (ms)', 'Latency (ms)', embeddedSystems);
+                    createBarChartForOperation(`memory-distance-embedded-${size}`, distOp, 'Memory Avg (MB)', 'Memory (MB)', embeddedSystems);
+                    createBarChartForOperation(`cpu-distance-embedded-${size}`, distOp, 'CPU Avg (%)', 'CPU (%)', embeddedSystems);
+                    createBarChartForOperation(`energy-distance-embedded-${size}`, distOp, 'Energy (J)', 'Energy (J)', embeddedSystems);
 
-                    createBarChartForOperation(
-                        `cpu-ingestion-${size}`,
-                        'Data Ingestion',
-                        'CPU Avg (%)',
-                        'CPU (%)'
-                    );
 
-                    createBarChartForOperation(
-                        `energy-ingestion-${size}`,
-                        'Data Ingestion',
-                        'Energy (J)',
-                        'Energy (J)'
-                    );
+                    // --- Server Systems Charts ---
+                    createBarChartForOperation(`throughput-ingestion-server-${size}`, 'Data Ingestion', 'Throughput (ops/s)', 'Throughput (ops/s)', serverSystems);
+                    createBarChartForOperation(`latency-ingestion-server-${size}`, 'Data Ingestion', 'Latency P95 (ms)', 'Latency (ms)', serverSystems);
+                    createBarChartForOperation(`memory-ingestion-server-${size}`, 'Data Ingestion', 'Memory Avg (MB)', 'Memory (MB)', serverSystems);
+                    createBarChartForOperation(`cpu-ingestion-server-${size}`, 'Data Ingestion', 'CPU Avg (%)', 'CPU (%)', serverSystems);
+                    createBarChartForOperation(`energy-ingestion-server-${size}`, 'Data Ingestion', 'Energy (J)', 'Energy (J)', serverSystems);
 
-                    // Create charts for Distance Calculation
-                    createBarChartForOperation(
-                        `throughput-distance-${size}`,
-                        'Distance Calculation',
-                        'Throughput (ops/s)',
-                        'Throughput (ops/s)'
-                    );
-
-                    createBarChartForOperation(
-                        `latency-distance-${size}`,
-                        'Distance Calculation',
-                        'Latency P95 (ms)',
-                        'Latency (ms)'
-                    );
-
-                    createBarChartForOperation(
-                        `memory-distance-${size}`,
-                        'Distance Calculation',
-                        'Memory Avg (MB)',
-                        'Memory (MB)'
-                    );
-
-                    createBarChartForOperation(
-                        `cpu-distance-${size}`,
-                        'Distance Calculation',
-                        'CPU Avg (%)',
-                        'CPU (%)'
-                    );
-
-                    createBarChartForOperation(
-                        `energy-distance-${size}`,
-                        'Distance Calculation',
-                        'Energy (J)',
-                        'Energy (J)'
-                    );
+                    createBarChartForOperation(`throughput-distance-server-${size}`, distOp, 'Throughput (ops/s)', 'Throughput (ops/s)', serverSystems);
+                    createBarChartForOperation(`latency-distance-server-${size}`, distOp, 'Latency P95 (ms)', 'Latency (ms)', serverSystems);
+                    createBarChartForOperation(`memory-distance-server-${size}`, distOp, 'Memory Avg (MB)', 'Memory (MB)', serverSystems);
+                    createBarChartForOperation(`cpu-distance-server-${size}`, distOp, 'CPU Avg (%)', 'CPU (%)', serverSystems);
+                    createBarChartForOperation(`energy-distance-server-${size}`, distOp, 'Energy (J)', 'Energy (J)', serverSystems);
                 });
             })
             .catch(error => {

@@ -1,6 +1,13 @@
 version: '3.8'
 
 services:
+  spatio-server:
+    image: ghcr.io/pkvartsianyi/spatio-server:0.1.3
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data
+
   postgis:
     image: postgis/postgis:15-3.3
     ports:

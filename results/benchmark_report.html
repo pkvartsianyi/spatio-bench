@@ -13,80 +13,27 @@ tr:nth-child(even) { background-color: #f2f2f2; }
 </head>
 <body>
 <h1>Benchmark Report</h1>
-<p>Generated: 2026-01-09T09:16:01.902925+00:00</p>
+<p>Generated: 2026-01-09T14:47:48.091176+00:00</p>
 <h2>Configuration</h2>
 <ul>
-<li>Dataset Sizes: [10000, 100000]</li>
-<li>Number of Runs: 5</li>
-<li>Systems: ["Spatio", "SpatiaLite", "SurrealDB", "PostGIS", "Redis"]</li>
+<li>Dataset Sizes: [10000]</li>
+<li>Number of Runs: 2</li>
+<li>Systems: ["Redis"]</li>
 </ul>
 <h2>Summary</h2>
 <ul>
-<li>Total Benchmarks: 58</li>
-<li>Total Duration: 3383.72s</li>
+<li>Total Benchmarks: 5</li>
+<li>Total Duration: 0.36s</li>
 <li>Overall Winner: <strong>Redis</strong></li>
 </ul>
 <h2>Detailed Results</h2>
 <table>
 <tr><th>System</th><th>Operation</th><th>Dataset Size</th><th>Throughput (ops/s)</th><th>Latency (ms)</th><th>CPU (%)</th><th>Memory (MB)</th><th>Energy (J)</th></tr>
-<tr><td>Spatio</td><td>Data Ingestion</td><td>10000</td><td>2.58</td><td>303.98</td><td>82.52</td><td>37.88</td><td>105.69</td></tr>
-<tr><td>Spatio</td><td>Point in Polygon (Single)</td><td>10000</td><td>2.96</td><td>1.83</td><td>84.45</td><td>38.09</td><td>94.22</td></tr>
-<tr><td>Spatio</td><td>Radius Query</td><td>10000</td><td>2.87</td><td>0.90</td><td>85.79</td><td>38.29</td><td>98.33</td></tr>
-<tr><td>Spatio</td><td>Insert (Single)</td><td>10000</td><td>2.63</td><td>0.22</td><td>83.84</td><td>38.31</td><td>105.38</td></tr>
-<tr><td>Spatio</td><td>Read by ID</td><td>10000</td><td>2.50</td><td>0.02</td><td>82.02</td><td>38.34</td><td>108.33</td></tr>
-<tr><td>Spatio</td><td>Update Geometry</td><td>10000</td><td>2.91</td><td>1.00</td><td>83.40</td><td>38.35</td><td>94.76</td></tr>
-<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>10000</td><td>1.31</td><td>679.33</td><td>70.73</td><td>67.96</td><td>180.64</td></tr>
-<tr><td>SpatiaLite</td><td>Point in Polygon (Single)</td><td>10000</td><td>5.33</td><td>0.29</td><td>60.33</td><td>70.45</td><td>38.71</td></tr>
-<tr><td>SpatiaLite</td><td>Point in Polygon (Batch)</td><td>10000</td><td>5.22</td><td>3.34</td><td>60.33</td><td>70.73</td><td>39.52</td></tr>
-<tr><td>SpatiaLite</td><td>Radius Query</td><td>10000</td><td>5.17</td><td>0.13</td><td>59.69</td><td>42.77</td><td>39.47</td></tr>
-<tr><td>SpatiaLite</td><td>Insert (Single)</td><td>10000</td><td>3.40</td><td>0.09</td><td>71.61</td><td>45.00</td><td>70.59</td></tr>
-<tr><td>SpatiaLite</td><td>Read by ID</td><td>10000</td><td>5.36</td><td>0.02</td><td>60.62</td><td>44.52</td><td>38.62</td></tr>
-<tr><td>SpatiaLite</td><td>Update Geometry</td><td>10000</td><td>5.39</td><td>0.06</td><td>60.44</td><td>44.58</td><td>38.30</td></tr>
-<tr><td>SurrealDB</td><td>Data Ingestion</td><td>10000</td><td>0.77</td><td>1069.46</td><td>102.22</td><td>57.38</td><td>432.31</td></tr>
-<tr><td>SurrealDB</td><td>Insert (Single)</td><td>10000</td><td>0.58</td><td>0.59</td><td>88.09</td><td>59.35</td><td>496.77</td></tr>
-<tr><td>SurrealDB</td><td>Read by ID</td><td>10000</td><td>0.89</td><td>0.26</td><td>98.14</td><td>44.34</td><td>359.00</td></tr>
-<tr><td>SurrealDB</td><td>Update Geometry</td><td>10000</td><td>1.57</td><td>0.12</td><td>108.79</td><td>40.35</td><td>223.75</td></tr>
-<tr><td>PostGIS</td><td>Data Ingestion</td><td>10000</td><td>0.33</td><td>3004.12</td><td>21.15</td><td>34.71</td><td>267.55</td></tr>
-<tr><td>PostGIS</td><td>Point in Polygon (Single)</td><td>10000</td><td>0.45</td><td>6.52</td><td>24.28</td><td>30.02</td><td>219.74</td></tr>
-<tr><td>PostGIS</td><td>Point in Polygon (Batch)</td><td>10000</td><td>0.36</td><td>521.87</td><td>20.89</td><td>25.01</td><td>245.32</td></tr>
-<tr><td>PostGIS</td><td>Radius Query</td><td>10000</td><td>0.18</td><td>51.00</td><td>17.66</td><td>15.79</td><td>426.01</td></tr>
-<tr><td>PostGIS</td><td>Insert (Single)</td><td>10000</td><td>0.30</td><td>1.24</td><td>19.92</td><td>14.91</td><td>279.90</td></tr>
-<tr><td>PostGIS</td><td>Read by ID</td><td>10000</td><td>0.45</td><td>0.85</td><td>24.37</td><td>17.57</td><td>218.36</td></tr>
-<tr><td>PostGIS</td><td>Update Geometry</td><td>10000</td><td>0.32</td><td>2.22</td><td>21.98</td><td>15.92</td><td>287.63</td></tr>
-<tr><td>Redis</td><td>Data Ingestion</td><td>10000</td><td>5.48</td><td>132.65</td><td>20.88</td><td>18.58</td><td>15.99</td></tr>
-<tr><td>Redis</td><td>Radius Query</td><td>10000</td><td>6.64</td><td>8.46</td><td>20.00</td><td>18.65</td><td>12.81</td></tr>
-<tr><td>Redis</td><td>Insert (Single)</td><td>10000</td><td>5.42</td><td>6.58</td><td>15.67</td><td>18.38</td><td>13.28</td></tr>
-<tr><td>Redis</td><td>Read by ID</td><td>10000</td><td>5.46</td><td>5.76</td><td>17.98</td><td>18.10</td><td>14.46</td></tr>
-<tr><td>Redis</td><td>Update Geometry</td><td>10000</td><td>7.10</td><td>5.83</td><td>19.65</td><td>18.28</td><td>11.83</td></tr>
-<tr><td>Spatio</td><td>Data Ingestion</td><td>100000</td><td>0.25</td><td>3465.74</td><td>82.77</td><td>235.35</td><td>1082.62</td></tr>
-<tr><td>Spatio</td><td>Point in Polygon (Single)</td><td>100000</td><td>0.30</td><td>10.64</td><td>86.98</td><td>233.61</td><td>967.43</td></tr>
-<tr><td>Spatio</td><td>Radius Query</td><td>100000</td><td>0.27</td><td>11.36</td><td>82.40</td><td>210.92</td><td>1002.21</td></tr>
-<tr><td>Spatio</td><td>Insert (Single)</td><td>100000</td><td>0.51</td><td>0.04</td><td>84.90</td><td>250.45</td><td>545.65</td></tr>
-<tr><td>Spatio</td><td>Read by ID</td><td>100000</td><td>1.05</td><td>0.00</td><td>99.05</td><td>276.87</td><td>306.66</td></tr>
-<tr><td>Spatio</td><td>Update Geometry</td><td>100000</td><td>1.05</td><td>1.49</td><td>98.76</td><td>279.73</td><td>307.82</td></tr>
-<tr><td>SpatiaLite</td><td>Data Ingestion</td><td>100000</td><td>0.55</td><td>1819.25</td><td>100.19</td><td>320.00</td><td>597.06</td></tr>
-<tr><td>SpatiaLite</td><td>Point in Polygon (Single)</td><td>100000</td><td>0.53</td><td>0.19</td><td>96.34</td><td>55.05</td><td>591.90</td></tr>
-<tr><td>SpatiaLite</td><td>Point in Polygon (Batch)</td><td>100000</td><td>0.55</td><td>3.18</td><td>98.18</td><td>61.12</td><td>578.91</td></tr>
-<tr><td>SpatiaLite</td><td>Radius Query</td><td>100000</td><td>0.40</td><td>0.23</td><td>94.88</td><td>47.35</td><td>780.92</td></tr>
-<tr><td>SpatiaLite</td><td>Insert (Single)</td><td>100000</td><td>0.14</td><td>0.36</td><td>85.64</td><td>47.19</td><td>1983.26</td></tr>
-<tr><td>SpatiaLite</td><td>Read by ID</td><td>100000</td><td>0.14</td><td>0.16</td><td>84.08</td><td>46.95</td><td>2045.89</td></tr>
-<tr><td>SpatiaLite</td><td>Update Geometry</td><td>100000</td><td>0.46</td><td>0.05</td><td>89.24</td><td>45.75</td><td>633.74</td></tr>
-<tr><td>SurrealDB</td><td>Data Ingestion</td><td>100000</td><td>0.18</td><td>4885.02</td><td>111.67</td><td>144.02</td><td>2035.48</td></tr>
-<tr><td>SurrealDB</td><td>Insert (Single)</td><td>100000</td><td>0.06</td><td>0.61</td><td>84.33</td><td>78.97</td><td>4765.34</td></tr>
-<tr><td>SurrealDB</td><td>Read by ID</td><td>100000</td><td>0.07</td><td>0.27</td><td>90.42</td><td>78.80</td><td>4502.64</td></tr>
-<tr><td>SurrealDB</td><td>Update Geometry</td><td>100000</td><td>0.06</td><td>0.46</td><td>89.75</td><td>78.24</td><td>4619.42</td></tr>
-<tr><td>PostGIS</td><td>Data Ingestion</td><td>100000</td><td>0.02</td><td>63089.59</td><td>16.56</td><td>41.39</td><td>4718.27</td></tr>
-<tr><td>PostGIS</td><td>Point in Polygon (Single)</td><td>100000</td><td>0.02</td><td>1114.78</td><td>16.63</td><td>12.07</td><td>3505.06</td></tr>
-<tr><td>PostGIS</td><td>Point in Polygon (Batch)</td><td>100000</td><td>0.00</td><td>167227.78</td><td>4.18</td><td>8.89</td><td>8131.93</td></tr>
-<tr><td>PostGIS</td><td>Radius Query</td><td>100000</td><td>0.02</td><td>2557.11</td><td>15.09</td><td>8.17</td><td>4371.26</td></tr>
-<tr><td>PostGIS</td><td>Insert (Single)</td><td>100000</td><td>0.01</td><td>6.18</td><td>15.23</td><td>7.74</td><td>4730.73</td></tr>
-<tr><td>PostGIS</td><td>Read by ID</td><td>100000</td><td>0.03</td><td>2.84</td><td>20.51</td><td>8.57</td><td>2988.57</td></tr>
-<tr><td>PostGIS</td><td>Update Geometry</td><td>100000</td><td>0.02</td><td>4.14</td><td>16.95</td><td>8.30</td><td>4266.08</td></tr>
-<tr><td>Redis</td><td>Data Ingestion</td><td>100000</td><td>0.99</td><td>886.04</td><td>23.95</td><td>10.93</td><td>97.46</td></tr>
-<tr><td>Redis</td><td>Radius Query</td><td>100000</td><td>0.90</td><td>4.14</td><td>22.58</td><td>10.57</td><td>103.45</td></tr>
-<tr><td>Redis</td><td>Insert (Single)</td><td>100000</td><td>0.97</td><td>3.30</td><td>25.44</td><td>10.97</td><td>104.40</td></tr>
-<tr><td>Redis</td><td>Read by ID</td><td>100000</td><td>1.04</td><td>2.99</td><td>26.14</td><td>10.78</td><td>99.64</td></tr>
-<tr><td>Redis</td><td>Update Geometry</td><td>100000</td><td>0.91</td><td>4.32</td><td>22.54</td><td>10.83</td><td>101.50</td></tr>
+<tr><td>Redis</td><td>Data Ingestion</td><td>10000</td><td>20.53</td><td>37.70</td><td>0.22</td><td>11.82</td><td>0.50</td></tr>
+<tr><td>Redis</td><td>Radius Query</td><td>10000</td><td>31.69</td><td>1.32</td><td>0.23</td><td>12.48</td><td>0.32</td></tr>
+<tr><td>Redis</td><td>Insert (Single)</td><td>10000</td><td>28.20</td><td>1.65</td><td>0.23</td><td>12.55</td><td>0.36</td></tr>
+<tr><td>Redis</td><td>Read by ID</td><td>10000</td><td>30.20</td><td>1.04</td><td>0.23</td><td>12.56</td><td>0.34</td></tr>
+<tr><td>Redis</td><td>Update Geometry</td><td>10000</td><td>30.55</td><td>1.97</td><td>0.23</td><td>12.58</td><td>0.34</td></tr>
 </table>
 </body>
 </html>

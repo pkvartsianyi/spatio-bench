@@ -34,6 +34,9 @@ struct Args {
     #[arg(long, value_delimiter = ',')]
     operations: Option<Vec<String>>,
 
+    #[arg(long)]
+    dataset_path: Option<String>,
+
     #[arg(short = 'v', long)]
     verbose: bool,
 }
@@ -59,6 +62,7 @@ async fn main() -> Result<()> {
         output_dir: args.output.to_string_lossy().to_string(),
         measure_energy: args.energy,
         systems,
+        dataset_path: args.dataset_path,
     };
 
     print_config(&config);
@@ -137,6 +141,9 @@ fn print_config(config: &BenchmarkConfig) {
         }
     );
     println!("  Systems: {:?}", config.systems);
+    if let Some(path) = &config.dataset_path {
+        println!("  Dataset path: {}", path);
+    }
     println!();
 }
 
@@ -199,8 +206,9 @@ fn parse_systems(names: &[String]) -> Result<Vec<SystemType>> {
             "surrealdb" => systems.push(SystemType::SurrealDB),
             "postgis" => systems.push(SystemType::PostGIS),
             "redis" => systems.push(SystemType::Redis),
+            "spatio-server" | "spatioserver" => systems.push(SystemType::SpatioServer),
             _ => anyhow::bail!(
-                "Unknown system: {}. Valid options: spatio, spatialite, surrealdb, postgis, redis",
+                "Unknown system: {}. Valid options: spatio, spatio-server, spatialite, surrealdb, postgis, redis",
                 name
             ),
         }

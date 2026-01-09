@@ -1,6 +1,12 @@
 # Spatio-Bench Justfile
 # Run `just --list` to see all available commands
 
+# Variables
+bench_bin := "./target/release/spatio-bench"
+viz_bin := "./target/release/visualize"
+default_sizes := "10000,100000"
+default_runs := "1"
+
 # Default recipe - show help
 default:
     @just --list
@@ -16,58 +22,42 @@ build-all:
 
 # Run quick benchmark (small dataset for testing)
 bench-quick:
-    ./target/release/spatio-bench -s 1000,5000 -r 2
+    just bench-custom "1000,5000" "2"
 
-# Run standard benchmark (10K, 100K, 1M with 5 runs)
+# Run standard benchmark (10K, 100K with 1 run)
 bench:
-    ./target/release/spatio-bench -s 10000,100000,1000000 -r 5
+    {{bench_bin}} -s {{default_sizes}} -r {{default_runs}}
 
 # Run comprehensive benchmark (with warmup)
 bench-full:
-    ./target/release/spatio-bench -s 10000,100000,1000000 -r 5 -w 2
+    {{bench_bin}} -s {{default_sizes}},1000000 -r 5 -w 2
 
 # Run all benchmarks (standard)
-bench-all:
-    cargo build --release --bin spatio-bench
-    ./target/release/spatio-bench -s 10000,100000 -r 5
+bench-all: build-all bench
 
 # Run benchmark with custom sizes
-bench-custom sizes runs="5":
-    ./target/release/spatio-bench -s {{sizes}} -r {{runs}}
+bench-custom sizes runs=default_runs:
+    {{bench_bin}} -s {{sizes}} -r {{runs}}
 
 # Generate visualizations from benchmark results
 visualize:
-    ./target/release/visualize
+    {{viz_bin}}
 
 # Start web server to view charts
 serve:
     cargo build --release --bin visualize
-    ./target/release/visualize serve
+    {{viz_bin}} serve
 
 # Run benchmark, generate visualizations, and serve
-bench-serve:
-    cargo build --release --bin spatio-bench
-    ./target/release/spatio-bench -s 10000,100000 -r 5
-    cargo build --release --bin visualize
-    ./target/release/visualize
-    @echo "Benchmark complete! Starting server..."
-    ./target/release/visualize serve
+bench-serve: bench serve
 
 # Run benchmark and generate visualizations (no server)
-bench-viz:
-    cargo build --release --bin spatio-bench
-    ./target/release/spatio-bench -s 10000,100000,1000000 -r 5
-    cargo build --release --bin visualize
-    ./target/release/visualize
+bench-viz: bench visualize
     @echo "Benchmark complete!"
     @echo "Run 'just serve' to view the dashboard"
 
 # Run quick benchmark and visualize
-quick:
-    cargo build --release --bin spatio-bench
-    ./target/release/spatio-bench -s 1000,5000 -r 2
-    cargo build --release --bin visualize
-    ./target/release/visualize
+quick: bench-quick visualize
     @echo "Quick benchmark complete!"
     @echo "Run 'just serve' to view the dashboard"
 
@@ -100,11 +90,11 @@ dashboard:
 
 # Run specific operation benchmark
 bench-operation op:
-    ./target/release/spatio-bench --operations {{op}} -s 10000,100000
+    {{bench_bin}} --operations {{op}} -s {{default_sizes}}
 
 # Run benchmark for specific system
 bench-system sys:
-    ./target/release/spatio-bench --systems {{sys}} -s 10000,100000
+    {{bench_bin}} --systems {{sys}} -s {{default_sizes}}
 
 # Run tests
 test:
@@ -131,7 +121,7 @@ check: fmt-check lint test
 
 # Show benchmark help
 help:
-    ./target/release/spatio-bench --help
+    {{bench_bin}} --help
 
 # Install dependencies
 install-deps:
@@ -162,7 +152,7 @@ docker-down:
 
 # Benchmark external databases (PostGIS, Redis, Tile38)
 bench-external: docker-up
-    ./target/release/spatio-bench --systems postgis,redis,tile38 -s 1000,10000 -r 3
+    {{bench_bin}} --systems postgis,redis,tile38 -s 1000,10000 -r 3
 
 # Benchmark all systems (requires Docker)
-all: docker-up bench-serve
+all: docker-up bench-serve docker-down

@@ -20,6 +20,9 @@ pub struct SurrealDBSystem {
     table: String,
 }
 
+use async_trait::async_trait;
+
+#[async_trait]
 impl GeoSystem for SurrealDBSystem {
     fn new() -> Result<Self> {
         let db = tokio::task::block_in_place(|| {
@@ -49,38 +52,38 @@ impl GeoSystem for SurrealDBSystem {
         "SurrealDB"
     }
 
-    fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
-        let (result, duration) = measure_time(|| -> Result<()> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    for (idx, point) in dataset.points.iter().enumerate() {
-                        let record = PointRecord {
-                            lon: point.x(),
-                            lat: point.y(),
-                        };
-                        let _created: Option<PointRecord> = self
-                            .db
-                            .create((&self.table, idx.to_string()))
-                            .content(record)
-                            .await?;
-                    }
-                    Ok::<_, anyhow::Error>(())
-                })
-            })?;
-            Ok(())
-        });
+    async fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
+        let (result, duration) = measure_time(|| async {
+            for (idx, point) in dataset.points.iter().enumerate() {
+                let record = PointRecord {
+                    lon: point.x(),
+                    lat: point.y(),
+                };
+                let _created: Option<PointRecord> = self
+                    .db
+                    .create((&self.table, idx.to_string()))
+                    .content(record)
+                    .await?;
+            }
+            Ok::<_, anyhow::Error>(())
+        })
+        .await;
         result?;
         Ok(duration)
     }
 
-    fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
+    async fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
         let _ = point;
         // geo::contains and geo::within seem to be unavailable in the embedded version or with current features.
         // Skipping this benchmark for now.
         Ok(None)
     }
 
-    fn point_in_polygon_batch(&self, point: Point<f64>, count: usize) -> Result<Option<Duration>> {
+    async fn point_in_polygon_batch(
+        &self,
+        point: Point<f64>,
+        count: usize,
+    ) -> Result<Option<Duration>> {
         let _ = point;
         let _ = count;
         // geo::contains and geo::within seem to be unavailable in the embedded version or with current features.
@@ -88,77 +91,66 @@ impl GeoSystem for SurrealDBSystem {
         Ok(None)
     }
 
-    fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+    async fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
         let _ = center;
         let _ = radius;
         // geo::distance failing with type errors. Skipping.
         Ok(None)
     }
 
-    fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
-        let (result, duration) = measure_time(|| -> Result<()> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    let record = PointRecord {
-                        lon: point.x(),
-                        lat: point.y(),
-                    };
-                    let _created: Option<PointRecord> = self
-                        .db
-                        .create((&self.table, "single_insert"))
-                        .content(record)
-                        .await?;
-                    Ok::<(), anyhow::Error>(())
-                })
-            })
-        });
+    async fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
+        let (result, duration) = measure_time(|| async {
+            let record = PointRecord {
+                lon: point.x(),
+                lat: point.y(),
+            };
+            let _created: Option<PointRecord> = self
+                .db
+                .create((&self.table, "single_insert"))
+                .content(record)
+                .await?;
+            Ok::<(), anyhow::Error>(())
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
-        let (result, duration) = measure_time(|| -> Result<()> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    let _: Option<PointRecord> =
-                        self.db.select((&self.table, id.to_string())).await?;
-                    Ok::<(), anyhow::Error>(())
-                })
-            })
-        });
+    async fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
+        let (result, duration) = measure_time(|| async {
+            let _: Option<PointRecord> = self.db.select((&self.table, id.to_string())).await?;
+            Ok::<(), anyhow::Error>(())
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn update_geometry(&mut self, id: usize, new_point: Point<f64>) -> Result<Option<Duration>> {
-        let (result, duration) = measure_time(|| -> Result<()> {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(async {
-                    let record = PointRecord {
-                        lon: new_point.x(),
-                        lat: new_point.y(),
-                    };
-                    let _: Option<PointRecord> = self
-                        .db
-                        .update((&self.table, id.to_string()))
-                        .content(record)
-                        .await?;
-                    Ok::<(), anyhow::Error>(())
-                })
-            })
-        });
+    async fn update_geometry(
+        &mut self,
+        id: usize,
+        new_point: Point<f64>,
+    ) -> Result<Option<Duration>> {
+        let (result, duration) = measure_time(|| async {
+            let record = PointRecord {
+                lon: new_point.x(),
+                lat: new_point.y(),
+            };
+            let _: Option<PointRecord> = self
+                .db
+                .update((&self.table, id.to_string()))
+                .content(record)
+                .await?;
+            Ok::<(), anyhow::Error>(())
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn cleanup(&mut self) -> Result<()> {
-        tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(async {
-                let query = format!("DELETE {}", self.table);
-                self.db.query(&query).await?;
-                Ok::<_, anyhow::Error>(())
-            })
-        })?;
+    async fn cleanup(&mut self) -> Result<()> {
+        let query = format!("DELETE {}", self.table);
+        self.db.query(&query).await?;
         Ok(())
     }
 }

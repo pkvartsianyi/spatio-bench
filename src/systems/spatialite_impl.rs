@@ -3,13 +3,18 @@ use crate::data::Dataset;
 use anyhow::{anyhow, Context, Result};
 use geo_types::Point;
 use rusqlite::{params, Connection};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::task::spawn_blocking;
 
 pub struct SpatiaLiteSystem {
-    conn: Connection,
+    conn: Arc<Mutex<Connection>>,
     table_name: String,
 }
 
+use async_trait::async_trait;
+
+#[async_trait]
 impl GeoSystem for SpatiaLiteSystem {
     fn new() -> Result<Self> {
         let conn =
@@ -69,7 +74,7 @@ impl GeoSystem for SpatiaLiteSystem {
         .context("Failed to add geometry column")?;
 
         Ok(Self {
-            conn,
+            conn: Arc::new(Mutex::new(conn)),
             table_name: "spatial_points".to_string(),
         })
     }
@@ -78,31 +83,43 @@ impl GeoSystem for SpatiaLiteSystem {
         "SpatiaLite"
     }
 
-    fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
-        let (result, duration) = measure_time(|| -> Result<()> {
-            for (idx, point) in dataset.points.iter().enumerate() {
-                let data = format!("point_{}", idx);
-                self.conn
-                    .execute(
-                        &format!(
-                            "INSERT INTO {} (id, lon, lat, data, geom) VALUES (?1, ?2, ?3, ?4, MakePoint(?2, ?3, 4326))",
-                            self.table_name
-                        ),
-                        params![idx as i64, point.x(), point.y(), data],
-                    )?;
-            }
-            Ok(())
-        });
+    async fn ingest_data(&mut self, dataset: &Dataset) -> Result<Duration> {
+        let conn = self.conn.clone();
+        let points = dataset.points.clone(); // Dataset needs to be cloned or moved? Dataset is &Dataset. Points is Vec<Point>. Clone needed for move.
+                                             // Wait, dataset is large. Cloning points is expensive.
+                                             // But we are benchmarking ingestion. Cloning overhead?
+                                             // ingesting 50k points takes time. Cloning 50k points takes <1ms.
+                                             // But if `dataset` Ref is passed, we can't move it into spawn_blocking (requires 'static or owned).
+                                             // So we MUST clone.
+        let table_name = self.table_name.clone();
+
+        let (result, duration) = measure_time(|| async move {
+             spawn_blocking(move || {
+                let mut conn = conn.lock().unwrap();
+                let tx = conn.transaction()?;
+                for (idx, point) in points.iter().enumerate() {
+                    let data = format!("point_{}", idx);
+                    tx.execute(
+                            &format!(
+                                "INSERT INTO {} (id, lon, lat, data, geom) VALUES (?1, ?2, ?3, ?4, MakePoint(?2, ?3, 4326))",
+                                table_name
+                            ),
+                            params![idx as i64, point.x(), point.y(), data],
+                        )?;
+                }
+                tx.commit()?;
+                Ok::<(), anyhow::Error>(())
+            }).await?
+        }).await;
 
         result?;
         Ok(duration)
     }
 
-    fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
+    async fn point_in_polygon_single(&self, point: Point<f64>) -> Result<Option<Duration>> {
         let x = point.x();
         let y = point.y();
         let buffer = 0.1;
-        // WKT Polygon
         let wkt = format!(
             "POLYGON(({} {}, {} {}, {} {}, {} {}))",
             x - buffer,
@@ -114,10 +131,11 @@ impl GeoSystem for SpatiaLiteSystem {
             x - buffer,
             y - buffer
         );
+
+        let table_name = self.table_name.clone();
+        let conn = self.conn.clone();
 
         // Using Spatial Index for efficiency
-        // Note: Virtual SpatialIndex interface depends on SpatiaLite version. assuming standard usage.
-        // "idx_spatial_points_geom"
         let query = format!(
             "SELECT Count(*) FROM {} 
              WHERE rowid IN (
@@ -125,20 +143,27 @@ impl GeoSystem for SpatiaLiteSystem {
                 WHERE f_table_name = '{}' AND search_frame = GeomFromText(?, 4326)
              ) 
              AND ST_Contains(GeomFromText(?, 4326), geom)",
-            self.table_name, self.table_name
+            table_name, table_name
         );
 
-        let (result, duration) = measure_time(|| -> Result<i64> {
-            let count: i64 = self
-                .conn
-                .query_row(&query, params![wkt, wkt], |row| row.get(0))?;
-            Ok(count)
-        });
+        let (result, duration) = measure_time(|| async move {
+            spawn_blocking(move || {
+                let conn = conn.lock().unwrap();
+                let count: i64 = conn.query_row(&query, params![wkt, wkt], |row| row.get(0))?;
+                Ok::<i64, anyhow::Error>(count)
+            })
+            .await?
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn point_in_polygon_batch(&self, point: Point<f64>, count: usize) -> Result<Option<Duration>> {
+    async fn point_in_polygon_batch(
+        &self,
+        point: Point<f64>,
+        count: usize,
+    ) -> Result<Option<Duration>> {
         let x = point.x();
         let y = point.y();
         let buffer = 0.1;
@@ -154,7 +179,9 @@ impl GeoSystem for SpatiaLiteSystem {
             y - buffer
         );
 
-        let mut results = Vec::with_capacity(count);
+        let table_name = self.table_name.clone();
+        let conn = self.conn.clone();
+
         let query = format!(
             "SELECT Count(*) FROM {} 
              WHERE rowid IN (
@@ -162,26 +189,31 @@ impl GeoSystem for SpatiaLiteSystem {
                 WHERE f_table_name = '{}' AND search_frame = GeomFromText(?, 4326)
              ) 
              AND ST_Contains(GeomFromText(?, 4326), geom)",
-            self.table_name, self.table_name
+            table_name, table_name
         );
-        let mut stmt = self.conn.prepare(&query)?;
 
-        let (result, duration) = measure_time(|| -> Result<Vec<i64>> {
-            for _ in 0..count {
-                let c: i64 = stmt.query_row(params![wkt, wkt], |row| row.get(0))?;
-                results.push(c);
-            }
-            Ok(results)
-        });
+        let (result, duration) = measure_time(|| async move {
+            spawn_blocking(move || {
+                let conn = conn.lock().unwrap();
+                let mut stmt = conn.prepare(&query)?;
+                let mut results = Vec::with_capacity(count);
+                for _ in 0..count {
+                    let c: i64 = stmt.query_row(params![wkt, wkt], |row| row.get(0))?;
+                    results.push(c);
+                }
+                Ok::<Vec<i64>, anyhow::Error>(results)
+            })
+            .await?
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
-        // For radius query, strictly we should use PtDistWithin which might use index?
-        // Or construct Bbox(x-r, y-r, x+r, y+r) on index then Refine with Distance.
-        // SpatiaLite's Distance is in degrees for 4326.
-        // Assuming radius is in consistent units (here degrees for simplicity as passed from benchmark).
+    async fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
+        let table_name = self.table_name.clone();
+        let conn = self.conn.clone();
+
         let query = format!(
             "SELECT Count(*) FROM {} 
              WHERE rowid IN (
@@ -190,103 +222,128 @@ impl GeoSystem for SpatiaLiteSystem {
                 AND search_frame = BuildMbr(?, ?, ?, ?, 4326)
              )
              AND ST_Distance(geom, MakePoint(?, ?, 4326), 1) < ?",
-            self.table_name, self.table_name
+            table_name, table_name
         );
-        // Convert radius (meters) to degrees approx for bbox filter
-        let r_deg = radius / 111_320.0; // Rough conversion
+        let r_deg = radius / 111_320.0;
         let min_x = center.x() - r_deg;
         let min_y = center.y() - r_deg;
         let max_x = center.x() + r_deg;
         let max_y = center.y() + r_deg;
 
-        let (result, duration) = measure_time(|| -> Result<i64> {
-            let count: i64 = self.conn.query_row(
-                &query,
-                params![
-                    min_x,
-                    min_y,
-                    max_x,
-                    max_y, // bbox filter in degrees
-                    center.x(),
-                    center.y(),
-                    radius // distance check in meters
-                ],
-                |row| row.get(0),
-            )?;
-            Ok(count)
-        });
+        let (result, duration) = measure_time(|| async move {
+            spawn_blocking(move || {
+                let conn = conn.lock().unwrap();
+                let count: i64 = conn.query_row(
+                    &query,
+                    params![min_x, min_y, max_x, max_y, center.x(), center.y(), radius],
+                    |row| row.get(0),
+                )?;
+                Ok::<i64, anyhow::Error>(count)
+            })
+            .await?
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
+    async fn insert_single(&mut self, point: Point<f64>) -> Result<Option<Duration>> {
+        let table_name = self.table_name.clone();
+        let conn = self.conn.clone();
+
         let id = 999999999;
         let query = format!(
             "INSERT INTO {} (id, lon, lat, data, geom) VALUES (?1, ?2, ?3, ?4, MakePoint(?2, ?3, 4326))",
-            self.table_name
+            table_name
         );
-        let (result, duration) = measure_time(|| -> Result<()> {
-            self.conn
-                .execute(&query, params![id, point.x(), point.y(), "single_insert"])?;
-            Ok(())
-        });
+        let (result, duration) = measure_time(|| async move {
+            spawn_blocking(move || {
+                let conn = conn.lock().unwrap();
+                conn.execute(&query, params![id, point.x(), point.y(), "single_insert"])?;
+                Ok::<(), anyhow::Error>(())
+            })
+            .await?
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
-        let query = format!("SELECT 1 FROM {} WHERE id = ?1", self.table_name);
-        let (result, duration) = measure_time(|| -> Result<()> {
-            let _: i32 = self.conn.query_row(&query, params![id], |row| row.get(0))?;
-            Ok(())
-        });
+    async fn read_by_id(&self, id: usize) -> Result<Option<Duration>> {
+        let table_name = self.table_name.clone();
+        let conn = self.conn.clone();
+
+        let query = format!("SELECT 1 FROM {} WHERE id = ?1", table_name);
+        // id is usize, Copy.
+        let (result, duration) = measure_time(|| async move {
+            spawn_blocking(move || {
+                let conn = conn.lock().unwrap();
+                let _: i32 = conn.query_row(&query, params![id], |row| row.get(0))?;
+                Ok::<(), anyhow::Error>(())
+            })
+            .await?
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn update_geometry(&mut self, id: usize, new_point: Point<f64>) -> Result<Option<Duration>> {
+    async fn update_geometry(
+        &mut self,
+        id: usize,
+        new_point: Point<f64>,
+    ) -> Result<Option<Duration>> {
+        let table_name = self.table_name.clone();
+        let conn = self.conn.clone();
+
         let query = format!(
             "UPDATE {} SET geom = MakePoint(?2, ?3, 4326), lon = ?2, lat = ?3 WHERE id = ?1",
-            self.table_name
+            table_name
         );
-        let (result, duration) = measure_time(|| -> Result<()> {
-            self.conn
-                .execute(&query, params![id, new_point.x(), new_point.y()])?;
-            Ok(())
-        });
+        let (result, duration) = measure_time(|| async move {
+            spawn_blocking(move || {
+                let conn = conn.lock().unwrap();
+                conn.execute(&query, params![id, new_point.x(), new_point.y()])?;
+                Ok::<(), anyhow::Error>(())
+            })
+            .await?
+        })
+        .await;
         result?;
         Ok(Some(duration))
     }
 
-    fn cleanup(&mut self) -> Result<()> {
-        self.conn
-            .execute(
+    async fn cleanup(&mut self) -> Result<()> {
+        let conn_arc = self.conn.clone();
+        let table_name = self.table_name.clone(); // table_name is String
+
+        spawn_blocking(move || {
+            let conn = conn_arc.lock().unwrap();
+            conn.execute(
                 "DELETE FROM geometry_columns WHERE f_table_name = ?1",
-                params![self.table_name],
+                params![table_name],
             )
             .ok();
-        self.conn
-            .execute(
-                &format!("DROP TABLE IF EXISTS idx_{}_geom", self.table_name),
+            conn.execute(&format!("DROP TABLE IF EXISTS idx_{}_geom", table_name), [])
+                .ok();
+            conn.execute(&format!("DROP TABLE IF EXISTS {}", table_name), [])?;
+            conn.execute(
+                "CREATE TABLE spatial_points (
+                        id INTEGER PRIMARY KEY,
+                        lon REAL NOT NULL,
+                        lat REAL NOT NULL,
+                        data TEXT
+                    )",
                 [],
-            )
-            .ok();
-        self.conn
-            .execute(&format!("DROP TABLE IF EXISTS {}", self.table_name), [])?;
-        self.conn.execute(
-            "CREATE TABLE spatial_points (
-                    id INTEGER PRIMARY KEY,
-                    lon REAL NOT NULL,
-                    lat REAL NOT NULL,
-                    data TEXT
-                )",
-            [],
-        )?;
-        self.conn.query_row(
-            "SELECT AddGeometryColumn('spatial_points', 'geom', 4326, 'POINT', 'XY')",
-            [],
-            |_| Ok(()),
-        )?;
+            )?;
+            conn.query_row(
+                "SELECT AddGeometryColumn('spatial_points', 'geom', 4326, 'POINT', 'XY')",
+                [],
+                |_| Ok(()),
+            )?;
+            Ok::<(), anyhow::Error>(())
+        })
+        .await??;
         Ok(())
     }
 }

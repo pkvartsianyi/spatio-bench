@@ -14,7 +14,9 @@ pub struct BenchmarkConfig {
     pub warmup_runs: usize,
     pub output_dir: String,
     pub measure_energy: bool,
+
     pub systems: Vec<SystemType>,
+    pub dataset_path: Option<String>,
 }
 
 impl Default for BenchmarkConfig {
@@ -27,9 +29,11 @@ impl Default for BenchmarkConfig {
             measure_energy: false,
             systems: vec![
                 SystemType::Spatio,
+                SystemType::SpatioServer,
                 SystemType::SpatiaLite,
                 SystemType::SurrealDB,
             ],
+            dataset_path: None,
         }
     }
 }
@@ -41,6 +45,7 @@ pub enum SystemType {
     SurrealDB,
     PostGIS,
     Redis,
+    SpatioServer,
 }
 
 impl fmt::Display for SystemType {
@@ -51,6 +56,7 @@ impl fmt::Display for SystemType {
             SystemType::SurrealDB => write!(f, "SurrealDB"),
             SystemType::PostGIS => write!(f, "PostGIS"),
             SystemType::Redis => write!(f, "Redis"),
+            SystemType::SpatioServer => write!(f, "Spatio Server"),
         }
     }
 }
@@ -63,6 +69,7 @@ impl SystemType {
             SystemType::SurrealDB,
             SystemType::PostGIS,
             SystemType::Redis,
+            SystemType::SpatioServer,
         ]
     }
 }
@@ -141,9 +148,19 @@ impl BenchmarkRunner {
                 seed: Some(42),
                 ..Default::default()
             };
-            println!("  Generating dataset with {} features...", dataset_size);
-            let dataset = Dataset::generate(&config)?;
-            println!("  Dataset generated (seed=42)");
+
+            let dataset = if let Some(path) = &self.config.dataset_path {
+                println!(
+                    "  Loading dataset from {} (limit: {})...",
+                    path, dataset_size
+                );
+                Dataset::from_csv(path, Some(dataset_size))?
+            } else {
+                println!("  Generating dataset with {} features...", dataset_size);
+                Dataset::generate(&config)?
+            };
+
+            println!("  Dataset ready (size={})", dataset.points.len());
 
             for &system_type in &self.config.systems {
                 println!("\n  === Benchmarking {} ===", system_type);
@@ -207,6 +224,10 @@ impl BenchmarkRunner {
                 systems::redis_impl::RedisSystem::new()
                     .context(format!("Failed to initialize {} system", system))?,
             ),
+            SystemType::SpatioServer => Box::new(
+                systems::spatio_server_impl::SpatioServerSystem::new()
+                    .context(format!("Failed to initialize {} system", system))?,
+            ),
         };
 
         let mut collector = metrics::MetricsCollector::new();
@@ -214,7 +235,7 @@ impl BenchmarkRunner {
         for warmup_idx in 0..self.config.warmup_runs {
             // Setup data for non-ingestion operations
             if operation != OperationType::DataIngestion {
-                geo_system.ingest_data(&dataset).context(format!(
+                geo_system.ingest_data(&dataset).await.context(format!(
                     "Warmup setup ingestion failed for run {} for {} - {}",
                     warmup_idx + 1,
                     system,
@@ -232,7 +253,10 @@ impl BenchmarkRunner {
                 }
             }
 
-            match self.execute_operation(&mut *geo_system, operation, &dataset) {
+            match self
+                .execute_operation(&mut *geo_system, operation, &dataset)
+                .await
+            {
                 Ok(_) => {}
                 Err(e) if e.to_string().contains("Operation not supported") => {
                     return Err(e);
@@ -248,6 +272,7 @@ impl BenchmarkRunner {
             }
             geo_system
                 .cleanup()
+                .await
                 .context(format!("Cleanup failed during warmup for {}", system))?;
         }
 
@@ -256,7 +281,7 @@ impl BenchmarkRunner {
             // Setup data for non-ingestion operations
             if operation != OperationType::DataIngestion {
                 // We don't measure this ingestion
-                geo_system.ingest_data(&dataset).context(format!(
+                geo_system.ingest_data(&dataset).await.context(format!(
                     "Setup ingestion failed for run {}/{} for {} - {}",
                     i + 1,
                     self.config.num_runs,
@@ -277,7 +302,10 @@ impl BenchmarkRunner {
             }
 
             collector.sample();
-            let duration = match self.execute_operation(&mut *geo_system, operation, &dataset) {
+            let duration = match self
+                .execute_operation(&mut *geo_system, operation, &dataset)
+                .await
+            {
                 Ok(dur) => dur,
                 Err(e) if e.to_string().contains("Operation not supported") => {
                     return Err(e);
@@ -295,7 +323,7 @@ impl BenchmarkRunner {
             collector.record_operation(duration);
 
             if i < self.config.num_runs - 1 {
-                geo_system.cleanup().context(format!(
+                geo_system.cleanup().await.context(format!(
                     "Cleanup failed after run {} for {}",
                     i + 1,
                     system
@@ -313,14 +341,14 @@ impl BenchmarkRunner {
         })
     }
 
-    fn execute_operation(
+    async fn execute_operation(
         &self,
         system: &mut dyn GeoSystem,
         operation: OperationType,
         dataset: &data::Dataset,
     ) -> Result<std::time::Duration> {
         let duration = match operation {
-            OperationType::DataIngestion => system.ingest_data(dataset)?,
+            OperationType::DataIngestion => system.ingest_data(dataset).await?,
             OperationType::PointInPolygonSingle => {
                 // Pick a random point from dataset or generate one
                 // For simplicity, let's use the center of the dataset or a point from it
@@ -329,7 +357,7 @@ impl BenchmarkRunner {
                     .first()
                     .copied()
                     .unwrap_or(geo_types::Point::new(0.0, 0.0));
-                match system.point_in_polygon_single(point)? {
+                match system.point_in_polygon_single(point).await? {
                     Some(dur) => dur,
                     None => return Err(anyhow::anyhow!("Operation not supported")),
                 }
@@ -340,7 +368,7 @@ impl BenchmarkRunner {
                     .first()
                     .copied()
                     .unwrap_or(geo_types::Point::new(0.0, 0.0));
-                match system.point_in_polygon_batch(point, 100)? {
+                match system.point_in_polygon_batch(point, 100).await? {
                     Some(dur) => dur,
                     None => return Err(anyhow::anyhow!("Operation not supported")),
                 }
@@ -351,7 +379,7 @@ impl BenchmarkRunner {
                     .first()
                     .copied()
                     .unwrap_or(geo_types::Point::new(0.0, 0.0));
-                match system.radius_query(center, 1000.0)? {
+                match system.radius_query(center, 1000.0).await? {
                     // 1000 meters
                     Some(dur) => dur,
                     None => return Err(anyhow::anyhow!("Operation not supported")),
@@ -359,19 +387,19 @@ impl BenchmarkRunner {
             }
             OperationType::InsertSingle => {
                 let point = geo_types::Point::new(0.0, 0.0);
-                match system.insert_single(point)? {
+                match system.insert_single(point).await? {
                     Some(dur) => dur,
                     None => return Err(anyhow::anyhow!("Operation not supported")),
                 }
             }
-            OperationType::ReadById => match system.read_by_id(0)? {
+            OperationType::ReadById => match system.read_by_id(0).await? {
                 Some(dur) => dur,
                 None => return Err(anyhow::anyhow!("Operation not supported")),
             },
 
             OperationType::UpdateGeometry => {
                 let point = geo_types::Point::new(1.0, 1.0);
-                match system.update_geometry(0, point)? {
+                match system.update_geometry(0, point).await? {
                     Some(dur) => dur,
                     None => return Err(anyhow::anyhow!("Operation not supported")),
                 }

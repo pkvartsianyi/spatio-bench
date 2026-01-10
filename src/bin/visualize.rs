@@ -39,8 +39,16 @@ struct BenchmarkResult {
 struct DatasetAnalysis {
     dataset_size: usize,
     dataset_size_formatted: String,
-    fastest_ingestion: String,
-    ingestion_throughput: f64,
+
+    // Server Ingestion
+    fastest_ingestion_server: String,
+    ingestion_throughput_server: f64,
+
+    // Embedded Ingestion
+    fastest_ingestion_embedded: String,
+    ingestion_throughput_embedded: f64,
+
+    // Other metrics (keep as best overall for now, or split if needed)
     best_distance: String,
     distance_throughput: f64,
     lowest_memory: String,
@@ -98,8 +106,8 @@ fn generate() -> Result<()> {
     let systems: Vec<String> = get_unique_systems(&results);
     let dataset_sizes: Vec<usize> = get_unique_sizes(&results);
 
-    println!("Generating dashboard");
-    generate_dashboard(&tera, &datasets, &systems, &dataset_sizes, output_dir)?;
+    println!("Generating pages");
+    generate_pages(&tera, &datasets, &systems, &dataset_sizes, output_dir)?;
 
     println!("\nCharts generated successfully");
     println!("Output directory: {}", output_dir);
@@ -107,7 +115,7 @@ fn generate() -> Result<()> {
     println!("   just serve");
     println!("   or");
     println!("   ./target/release/visualize serve");
-    println!("\nThen open: http://localhost:8000/");
+    println!("\nThen open: http://localhost:8000/index.html");
 
     Ok(())
 }
@@ -122,7 +130,7 @@ fn serve() -> Result<()> {
     for request in server.incoming_requests() {
         let url = request.url().to_string();
         let path = if url == "/" || url == "" {
-            "results/charts/dashboard.html"
+            "results/charts/index.html"
         } else {
             &format!("results/charts{}", url)
         };
@@ -176,39 +184,45 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
     let sizes: Vec<usize> = get_unique_sizes(results);
     let mut analyses = Vec::new();
 
+    let server_systems = vec!["PostGIS", "Redis", "Spatio Server", "Tile38"];
+    let embedded_systems = vec!["Spatio", "SpatiaLite", "SurrealDB"];
+
     for &size in &sizes {
         let size_results: Vec<&BenchmarkResult> =
             results.iter().filter(|r| r.dataset_size == size).collect();
 
-        let operations: Vec<String> = size_results
+        // Calculate specific winners
+        let ingestion_results: Vec<&BenchmarkResult> = size_results
             .iter()
-            .map(|r| r.operation.clone())
-            .collect::<std::collections::HashSet<_>>()
-            .into_iter()
-            .collect();
-
-        let first_op = operations.get(0).map(|s| s.as_str()).unwrap_or("");
-        let second_op = operations.get(1).map(|s| s.as_str()).unwrap_or("");
-
-        let first_op_results: Vec<&BenchmarkResult> = size_results
-            .iter()
-            .filter(|r| r.operation == first_op)
+            .filter(|r| r.operation == "Data Ingestion")
             .copied()
             .collect();
 
-        let second_op_results: Vec<&BenchmarkResult> = size_results
+        // Server Fastest Ingestion
+        let fastest_server = ingestion_results
             .iter()
-            .filter(|r| r.operation == second_op)
-            .copied()
-            .collect();
-
-        let fastest_ingestion = first_op_results
-            .iter()
+            .filter(|r| server_systems.contains(&r.system.as_str()))
             .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
             .map(|r| (r.system.clone(), r.throughput))
             .unwrap_or(("N/A".to_string(), 0.0));
 
-        let best_distance = second_op_results
+        // Embedded Fastest Ingestion
+        let fastest_embedded = ingestion_results
+            .iter()
+            .filter(|r| embedded_systems.contains(&r.system.as_str()))
+            .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
+            .map(|r| (r.system.clone(), r.throughput))
+            .unwrap_or(("N/A".to_string(), 0.0));
+
+        // Best Distance (Overall) - assuming "Distance Calculation" or "Radius Query"
+        // Find whichever exists
+        let distance_results: Vec<&BenchmarkResult> = size_results
+            .iter()
+            .filter(|r| r.operation == "Distance Calculation" || r.operation == "Radius Query")
+            .copied()
+            .collect();
+
+        let best_distance = distance_results
             .iter()
             .max_by(|a, b| a.throughput.partial_cmp(&b.throughput).unwrap())
             .map(|r| (r.system.clone(), r.throughput))
@@ -247,8 +261,10 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
         analyses.push(DatasetAnalysis {
             dataset_size: size,
             dataset_size_formatted: format_number(size),
-            fastest_ingestion: fastest_ingestion.0,
-            ingestion_throughput: fastest_ingestion.1,
+            fastest_ingestion_server: fastest_server.0,
+            ingestion_throughput_server: fastest_server.1,
+            fastest_ingestion_embedded: fastest_embedded.0,
+            ingestion_throughput_embedded: fastest_embedded.1,
             best_distance: best_distance.0,
             distance_throughput: best_distance.1,
             lowest_memory: lowest_memory.0,
@@ -262,23 +278,35 @@ fn analyze_per_dataset(results: &[BenchmarkResult]) -> Vec<DatasetAnalysis> {
     analyses
 }
 
-fn generate_dashboard(
+fn generate_pages(
     tera: &Tera,
     datasets: &[DatasetAnalysis],
     systems: &[String],
     dataset_sizes: &[usize],
     output_dir: &str,
 ) -> Result<()> {
-    let mut context = TeraContext::new();
-    context.insert("per_dataset_analyses", datasets);
-    context.insert("systems_formatted", &systems.join(", "));
+    // 1. Generate Index Page
+    let mut index_context = TeraContext::new();
+    index_context.insert("datasets", datasets);
+    let index_html = tera.render("index.html.tera", &index_context)?;
+    fs::write(format!("{}/index.html", output_dir), index_html)?;
 
-    let formatted_sizes: Vec<String> = dataset_sizes.iter().map(|s| format_number(*s)).collect();
-    context.insert("dataset_sizes_formatted", &formatted_sizes.join(", "));
-    context.insert("dataset_sizes_arrow", &formatted_sizes.join(" → "));
+    // 2. Generate per-dataset pages
+    for analysis in datasets {
+        let mut context = TeraContext::new();
+        context.insert("analysis", analysis);
+        context.insert("systems_formatted", &systems.join(", "));
 
-    let html = tera.render("dashboard.html.tera", &context)?;
-    fs::write(format!("{}/dashboard.html", output_dir), html)?;
+        let formatted_sizes: Vec<String> =
+            dataset_sizes.iter().map(|s| format_number(*s)).collect();
+        context.insert("dataset_sizes_formatted", &formatted_sizes.join(", "));
+
+        let html = tera.render("dataset.html.tera", &context)?;
+        fs::write(
+            format!("{}/dataset_{}.html", output_dir, analysis.dataset_size),
+            html,
+        )?;
+    }
 
     Ok(())
 }

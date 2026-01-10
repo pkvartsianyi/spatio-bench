@@ -100,33 +100,6 @@ impl GeoSystem for SpatioServerSystem {
         Ok(Some(duration))
     }
 
-    async fn point_in_polygon_batch(
-        &self,
-        point: GeoPoint<f64>,
-        count: usize,
-    ) -> Result<Option<Duration>> {
-        let (result, duration) = measure_time(|| async {
-            for _ in 0..count {
-                let r = 0.1;
-                let x = point.x();
-                let y = point.y();
-                let min_x = x - r;
-                let min_y = y - r;
-                let max_x = x + r;
-                let max_y = y + r;
-
-                let _candidates = self
-                    .client
-                    .query_bbox(&self.namespace, min_x, min_y, max_x, max_y, usize::MAX)
-                    .await?;
-            }
-            Ok::<(), anyhow::Error>(())
-        })
-        .await;
-        result?;
-        Ok(Some(duration))
-    }
-
     async fn radius_query(&self, center: GeoPoint<f64>, radius: f64) -> Result<Option<Duration>> {
         let (result, duration) = measure_time(|| async {
             let spatio_center = Point3d::new(center.x(), center.y(), 0.0);

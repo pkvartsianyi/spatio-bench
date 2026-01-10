@@ -72,13 +72,20 @@ impl SystemType {
             SystemType::SpatioServer,
         ]
     }
+
+    pub fn is_server(&self) -> bool {
+        match self {
+            SystemType::PostGIS | SystemType::Redis | SystemType::SpatioServer => true,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum OperationType {
     DataIngestion,
     PointInPolygonSingle,
-    PointInPolygonBatch,
+
     RadiusQuery,
     InsertSingle,
     ReadById,
@@ -90,7 +97,7 @@ impl fmt::Display for OperationType {
         match self {
             OperationType::DataIngestion => write!(f, "Data Ingestion"),
             OperationType::PointInPolygonSingle => write!(f, "Point in Polygon (Single)"),
-            OperationType::PointInPolygonBatch => write!(f, "Point in Polygon (Batch)"),
+
             OperationType::RadiusQuery => write!(f, "Radius Query"),
             OperationType::InsertSingle => write!(f, "Insert (Single)"),
             OperationType::ReadById => write!(f, "Read by ID"),
@@ -104,7 +111,6 @@ impl OperationType {
         vec![
             OperationType::DataIngestion,
             OperationType::PointInPolygonSingle,
-            OperationType::PointInPolygonBatch,
             OperationType::RadiusQuery,
             OperationType::InsertSingle,
             OperationType::ReadById,
@@ -174,7 +180,12 @@ impl BenchmarkRunner {
 
                     match result {
                         Ok(benchmark_result) => {
-                            println!("      Completed: {}", benchmark_result.metrics.summary());
+                            let summary = if system_type.is_server() {
+                                benchmark_result.metrics.summary_server()
+                            } else {
+                                benchmark_result.metrics.summary()
+                            };
+                            println!("      Completed: {}", summary);
                             results.push(benchmark_result);
                         }
                         Err(e) if e.to_string().contains("Operation not supported") => {
@@ -245,9 +256,7 @@ impl BenchmarkRunner {
                 // For query operations, ensure spatial index is built
                 if matches!(
                     operation,
-                    OperationType::PointInPolygonSingle
-                        | OperationType::PointInPolygonBatch
-                        | OperationType::RadiusQuery
+                    OperationType::PointInPolygonSingle | OperationType::RadiusQuery
                 ) {
                     // geo_system.build_spatial_index() removed
                 }
@@ -292,9 +301,7 @@ impl BenchmarkRunner {
                 // For query operations, ensure spatial index is built
                 if matches!(
                     operation,
-                    OperationType::PointInPolygonSingle
-                        | OperationType::PointInPolygonBatch
-                        | OperationType::RadiusQuery
+                    OperationType::PointInPolygonSingle | OperationType::RadiusQuery
                 ) {
                     // geo_system.build_spatial_index() removed.
                     // Indexing should be implicit or part of ingestion if needed.
@@ -362,17 +369,7 @@ impl BenchmarkRunner {
                     None => return Err(anyhow::anyhow!("Operation not supported")),
                 }
             }
-            OperationType::PointInPolygonBatch => {
-                let point = dataset
-                    .points
-                    .first()
-                    .copied()
-                    .unwrap_or(geo_types::Point::new(0.0, 0.0));
-                match system.point_in_polygon_batch(point, 100).await? {
-                    Some(dur) => dur,
-                    None => return Err(anyhow::anyhow!("Operation not supported")),
-                }
-            }
+
             OperationType::RadiusQuery => {
                 let center = dataset
                     .points

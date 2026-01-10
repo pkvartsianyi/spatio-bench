@@ -26,16 +26,6 @@ pub trait GeoSystem: Send + Sync {
         Ok(None)
     }
 
-    async fn point_in_polygon_batch(
-        &self,
-        point: Point<f64>,
-        count: usize,
-    ) -> Result<Option<Duration>> {
-        let _ = point;
-        let _ = count;
-        Ok(None)
-    }
-
     async fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
         let _ = center;
         let _ = radius;

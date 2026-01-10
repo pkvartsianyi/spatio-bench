@@ -137,32 +137,7 @@ impl GeoSystem for PostGISSystem {
         Ok(Some(duration))
     }
 
-    async fn point_in_polygon_batch(&self, point: Point<f64>, count: usize) -> Result<Option<Duration>> {
-        let x = point.x();
-        let y = point.y();
-        let buffer = 0.1;
-        let wkt_polygon = format!("POLYGON(({} {}, {} {}, {} {}, {} {}))", 
-            x - buffer, y - buffer, 
-            x + buffer, y - buffer, 
-            x, y + buffer, 
-            x - buffer, y - buffer);
 
-        let query = format!("SELECT count(*) FROM {} WHERE ST_Contains(ST_GeomFromText($1, 4326), geom)", self.table_name);
-        
-        let (result, duration) = measure_time(|| async {
-            let mut results = Vec::with_capacity(count);
-            // Prepare statement for efficiency in batch
-            let stmt = self.client.prepare(&query).await?;
-            
-            for _ in 0..count {
-                let row = self.client.query_one(&stmt, &[&wkt_polygon]).await?;
-                results.push(row.get(0));
-            }
-            Ok::<Vec<i64>, anyhow::Error>(results)
-        }).await;
-        result?;
-        Ok(Some(duration))
-    }
     
     async fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
         let query = format!("SELECT count(*) FROM {} WHERE ST_DWithin(geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3)", self.table_name);

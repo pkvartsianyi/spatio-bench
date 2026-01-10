@@ -159,57 +159,6 @@ impl GeoSystem for SpatiaLiteSystem {
         Ok(Some(duration))
     }
 
-    async fn point_in_polygon_batch(
-        &self,
-        point: Point<f64>,
-        count: usize,
-    ) -> Result<Option<Duration>> {
-        let x = point.x();
-        let y = point.y();
-        let buffer = 0.1;
-        let wkt = format!(
-            "POLYGON(({} {}, {} {}, {} {}, {} {}))",
-            x - buffer,
-            y - buffer,
-            x + buffer,
-            y - buffer,
-            x,
-            y + buffer,
-            x - buffer,
-            y - buffer
-        );
-
-        let table_name = self.table_name.clone();
-        let conn = self.conn.clone();
-
-        let query = format!(
-            "SELECT Count(*) FROM {} 
-             WHERE rowid IN (
-                SELECT rowid FROM SpatialIndex 
-                WHERE f_table_name = '{}' AND search_frame = GeomFromText(?, 4326)
-             ) 
-             AND ST_Contains(GeomFromText(?, 4326), geom)",
-            table_name, table_name
-        );
-
-        let (result, duration) = measure_time(|| async move {
-            spawn_blocking(move || {
-                let conn = conn.lock().unwrap();
-                let mut stmt = conn.prepare(&query)?;
-                let mut results = Vec::with_capacity(count);
-                for _ in 0..count {
-                    let c: i64 = stmt.query_row(params![wkt, wkt], |row| row.get(0))?;
-                    results.push(c);
-                }
-                Ok::<Vec<i64>, anyhow::Error>(results)
-            })
-            .await?
-        })
-        .await;
-        result?;
-        Ok(Some(duration))
-    }
-
     async fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
         let table_name = self.table_name.clone();
         let conn = self.conn.clone();

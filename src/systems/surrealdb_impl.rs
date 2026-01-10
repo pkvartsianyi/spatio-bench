@@ -79,18 +79,6 @@ impl GeoSystem for SurrealDBSystem {
         Ok(None)
     }
 
-    async fn point_in_polygon_batch(
-        &self,
-        point: Point<f64>,
-        count: usize,
-    ) -> Result<Option<Duration>> {
-        let _ = point;
-        let _ = count;
-        // geo::contains and geo::within seem to be unavailable in the embedded version or with current features.
-        // Skipping this benchmark for now.
-        Ok(None)
-    }
-
     async fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
         let _ = center;
         let _ = radius;

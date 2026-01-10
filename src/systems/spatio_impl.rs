@@ -2,7 +2,7 @@ use super::{measure_time, GeoSystem};
 use crate::data::Dataset;
 use anyhow::{Context, Result};
 use geo_types::Point as GeoPoint;
-use spatio::{Point3d, Spatio};
+use spatio::{Point3d, Polygon, Spatio};
 use std::time::Duration;
 
 pub struct SpatioSystem {
@@ -45,60 +45,28 @@ impl GeoSystem for SpatioSystem {
 
     async fn point_in_polygon_single(&self, point: GeoPoint<f64>) -> Result<Option<Duration>> {
         let (result, duration) = measure_time(|| async {
-            // "Implement using contains" approach:
-            // 1. Create a polygon around the point (simulating a query region).
-
-            // Construct a query polygon (box) around the target point
-            let r = 0.1; // roughly 11km box
+            let r = 0.1;
             let x = point.x();
             let y = point.y();
-            let min_x = x - r;
-            let min_y = y - r;
-            let max_x = x + r;
-            let max_y = y + r;
+            let exterior = geo::LineString::from(vec![
+                (x - r, y - r),
+                (x + r, y - r),
+                (x + r, y + r),
+                (x - r, y + r),
+                (x - r, y - r),
+            ]);
+            let polygon = Polygon::new(exterior, vec![]);
 
-            let polygon = geo::Polygon::new(
-                geo::LineString::from(vec![
-                    (min_x, min_y),
-                    (max_x, min_y),
-                    (max_x, max_y),
-                    (min_x, max_y),
-                    (min_x, min_y),
-                ]),
-                vec![],
-            );
-
-            // 2. Optimization: First query using BBox of the polygon to narrow down candidates from Spatio.
-            let candidates = self
+            let results = self
                 .db
-                .query_bbox(&self.namespace, min_x, min_y, max_x, max_y, usize::MAX)
-                .context("Failed to query bbox candidates")?;
+                .query_polygon(&self.namespace, &polygon, usize::MAX)
+                .context("Failed to query polygon")?;
 
-            // 3. Filter candidates using rigorous `contains` check.
-            use geo::Contains;
-            let mut count = 0;
-            for candidate in candidates {
-                let p = geo::Point::new(candidate.position.x(), candidate.position.y());
-                if polygon.contains(&p) {
-                    count += 1;
-                }
-            }
-
-            Ok::<bool, anyhow::Error>(count > 0)
+            Ok::<bool, anyhow::Error>(!results.is_empty())
         })
         .await;
         result?;
         Ok(Some(duration))
-    }
-
-    async fn point_in_polygon_batch(
-        &self,
-        point: GeoPoint<f64>,
-        count: usize,
-    ) -> Result<Option<Duration>> {
-        let _ = point;
-        let _ = count;
-        Ok(None)
     }
 
     async fn radius_query(&self, center: GeoPoint<f64>, radius: f64) -> Result<Option<Duration>> {

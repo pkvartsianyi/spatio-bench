@@ -139,8 +139,13 @@ verify: install-deps build-all
     @echo "  just bench          - Run benchmark only"
     @echo "  just visualize      - Generate charts from existing results"
 
-# Start Docker containers for external databases
-docker-up:
+# Clean data volume and containers
+clean-data:
+    docker-compose down -v
+    rm -rf ./data
+
+# Start Docker containers for external databases (with cleanup)
+docker-up: clean-data
     docker-compose up -d
     @echo "Waiting for containers to be healthy..."
     sleep 5

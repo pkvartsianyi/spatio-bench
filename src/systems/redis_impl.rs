@@ -103,16 +103,6 @@ impl GeoSystem for RedisSystem {
         Ok(None)
     }
 
-    async fn point_in_polygon_batch(
-        &self,
-        point: Point<f64>,
-        count: usize,
-    ) -> Result<Option<Duration>> {
-        let _ = point;
-        let _ = count;
-        Ok(None)
-    }
-
     async fn radius_query(&self, center: Point<f64>, radius: f64) -> Result<Option<Duration>> {
         let mut conn = self.conn.clone().context("No connection")?;
         let (result, duration) = measure_time(|| async {

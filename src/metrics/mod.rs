@@ -56,6 +56,13 @@ impl PerformanceMetrics {
         )
     }
 
+    pub fn summary_server(&self) -> String {
+        format!(
+            "Throughput: {:.2} ops/s, Latency: {:.2}ms (±{:.2}ms)",
+            self.throughput_ops_per_sec, self.latency_ms, self.latency_std_dev_ms
+        )
+    }
+
     pub fn detailed_report(&self) -> String {
         let mut report = String::new();
         report.push_str(&format!(
